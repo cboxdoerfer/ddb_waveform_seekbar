@@ -18,7 +18,9 @@
     Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 
+#include <math.h>
 #include <stdbool.h>
+#include <stdio.h>
 #include "ruler.h"
 #include "config.h"
 #include "waveform.h"
@@ -337,8 +339,9 @@ waveform_render_ruler (cairo_t *cr_ctx,
     //
     //                Waveform
     //
-    cairo_move_to (cr_ctx, rect->x, rect->height);
-    cairo_line_to (cr_ctx, rect->width, rect->height);
+    const double bottom = rect->y + rect->height;
+    cairo_move_to (cr_ctx, rect->x, bottom);
+    cairo_line_to (cr_ctx, rect->x + rect->width, bottom);
     cairo_stroke (cr_ctx);
 
     if (duration <= 0.f) {
@@ -359,8 +362,9 @@ waveform_render_ruler (cairo_t *cr_ctx,
     }
 
     const double x_start = res->value.value/duration * rect->width;
-    const double center = (rect->height - RULER_LINE_WIDTH)/2.0;
-    const double center_abs = rect->height/2.0;
+    const double center = rect->y + (rect->height - RULER_LINE_WIDTH)/2.0;
+    const double center_abs = rect->y + rect->height/2.0;
+    const double marker_height = rect->height/2.0;
     const double y = center + ruler_text_height_get (cr_ctx)/2.0;
 
     double x = rect->x;
@@ -374,7 +378,7 @@ waveform_render_ruler (cairo_t *cr_ctx,
         //
         //                   Waveform
         //
-        ruler_sub_marker_draw (cr_ctx, res, x, rect->height, x_start, center_abs);
+        ruler_sub_marker_draw (cr_ctx, res, x, bottom, x_start, marker_height);
 
         x += x_start;
 
@@ -388,7 +392,7 @@ waveform_render_ruler (cairo_t *cr_ctx,
         //                   Waveform
         //
         cairo_move_to (cr_ctx, x, center_abs);
-        cairo_line_to (cr_ctx, x, rect->height);
+        cairo_line_to (cr_ctx, x, bottom);
         cairo_stroke (cr_ctx);
 
 
@@ -408,6 +412,6 @@ waveform_render_ruler (cairo_t *cr_ctx,
     }
 
     // Draw sub markers after the last label
-    ruler_sub_marker_draw (cr_ctx, res, x, rect->height, x_start, center_abs);
+    ruler_sub_marker_draw (cr_ctx, res, x, bottom, x_start, marker_height);
 }
 
