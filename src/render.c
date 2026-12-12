@@ -76,9 +76,9 @@ waveform_render_samples_loop_reverse (cairo_t *cr_ctx,
 
     const int width_i = floor (width) - 1;
 
-    for (int x = width_i; x >= x_start; x--) {
+    for (int x = width_i; x >= 0; x--) {
         waveform_sample_t *sample = &samples[x];
-        waveform_point_t point = {x, y_start};
+        waveform_point_t point = {x_start + x, y_start};
 
         (*render_sample)(cr_ctx, sample, &point, y_scale_1, y_scale_2);
     }
