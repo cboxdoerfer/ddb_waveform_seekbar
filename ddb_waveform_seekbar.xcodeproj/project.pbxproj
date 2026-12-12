@@ -16,6 +16,7 @@
 		A10000070000000000000001 /* support.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000D0000000000000001 /* support.c */; };
 		A10000080000000000000001 /* utils.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000F0000000000000001 /* utils.c */; };
 		A10000090000000000000001 /* waveform.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000110000000000000001 /* waveform.c */; };
+		A100000A0000000000000001 /* waveform_render_data.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000130000000000000001 /* waveform_render_data.c */; };
 
 		A20000010000000000000001 /* cache.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000001 /* cache.c */; };
 		A20000020000000000000001 /* config.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000030000000000000001 /* config.c */; };
@@ -26,11 +27,17 @@
 		A20000070000000000000001 /* support.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000D0000000000000001 /* support.c */; };
 		A20000080000000000000001 /* utils.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000F0000000000000001 /* utils.c */; };
 		A20000090000000000000001 /* waveform.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000110000000000000001 /* waveform.c */; };
+		A200000A0000000000000001 /* waveform_render_data.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000130000000000000001 /* waveform_render_data.c */; };
 
 		A30000010000000000000001 /* GTMGoogleTestRunner.mm in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000001 /* GTMGoogleTestRunner.mm */; };
 		A30000020000000000000001 /* gtest-all.cc in Sources */ = {isa = PBXBuildFile; fileRef = B20000020000000000000001 /* gtest-all.cc */; };
 		A30000030000000000000001 /* CacheTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B20000030000000000000001 /* CacheTests.cpp */; };
 		A30000040000000000000001 /* cache.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000001 /* cache.c */; };
+		A30000050000000000000001 /* UtilsTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B20000060000000000000001 /* UtilsTests.cpp */; };
+		A30000060000000000000001 /* RenderDataTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B20000070000000000000001 /* RenderDataTests.cpp */; };
+		A30000070000000000000001 /* ddb_stub.c in Sources */ = {isa = PBXBuildFile; fileRef = B20000080000000000000001 /* ddb_stub.c */; };
+		A30000080000000000000001 /* utils.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000F0000000000000001 /* utils.c */; };
+		A30000090000000000000001 /* waveform_render_data.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000130000000000000001 /* waveform_render_data.c */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -52,12 +59,17 @@
 		B10000100000000000000001 /* utils.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = utils.h; sourceTree = "<group>"; };
 		B10000110000000000000001 /* waveform.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = waveform.c; sourceTree = "<group>"; };
 		B10000120000000000000001 /* waveform.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = waveform.h; sourceTree = "<group>"; };
+		B10000130000000000000001 /* waveform_render_data.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = waveform_render_data.c; sourceTree = "<group>"; };
+		B10000140000000000000001 /* waveform_render_data.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = waveform_render_data.h; sourceTree = "<group>"; };
 
 		B20000010000000000000001 /* GTMGoogleTestRunner.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = GTMGoogleTestRunner.mm; sourceTree = "<group>"; };
 		B20000020000000000000001 /* gtest-all.cc */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = "gtest-all.cc"; path = "external/googletest/googletest/src/gtest-all.cc"; sourceTree = SOURCE_ROOT; };
 		B20000030000000000000001 /* CacheTests.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CacheTests.cpp; sourceTree = "<group>"; };
 		B20000040000000000000001 /* gtest-runner.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "gtest-runner.cpp"; sourceTree = "<group>"; };
 		B20000050000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B20000060000000000000001 /* UtilsTests.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = UtilsTests.cpp; sourceTree = "<group>"; };
+		B20000070000000000000001 /* RenderDataTests.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = RenderDataTests.cpp; sourceTree = "<group>"; };
+		B20000080000000000000001 /* ddb_stub.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = ddb_stub.c; sourceTree = "<group>"; };
 
 		B30000010000000000000001 /* gtk2.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = gtk2.xcconfig; sourceTree = "<group>"; };
 		B30000020000000000000001 /* gtk3.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = gtk3.xcconfig; sourceTree = "<group>"; };
@@ -124,6 +136,8 @@
 				B10000100000000000000001 /* utils.h */,
 				B10000110000000000000001 /* waveform.c */,
 				B10000120000000000000001 /* waveform.h */,
+				B10000130000000000000001 /* waveform_render_data.c */,
+				B10000140000000000000001 /* waveform_render_data.h */,
 			);
 			path = src;
 			sourceTree = "<group>";
@@ -133,6 +147,9 @@
 			children = (
 				D10000040000000000000001 /* GoogleTestRunner */,
 				B20000030000000000000001 /* CacheTests.cpp */,
+				B20000060000000000000001 /* UtilsTests.cpp */,
+				B20000070000000000000001 /* RenderDataTests.cpp */,
+				B20000080000000000000001 /* ddb_stub.c */,
 				B20000040000000000000001 /* gtest-runner.cpp */,
 				B20000050000000000000001 /* Info.plist */,
 			);
@@ -290,6 +307,7 @@
 				A10000070000000000000001 /* support.c in Sources */,
 				A10000080000000000000001 /* utils.c in Sources */,
 				A10000090000000000000001 /* waveform.c in Sources */,
+				A100000A0000000000000001 /* waveform_render_data.c in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -306,6 +324,7 @@
 				A20000070000000000000001 /* support.c in Sources */,
 				A20000080000000000000001 /* utils.c in Sources */,
 				A20000090000000000000001 /* waveform.c in Sources */,
+				A200000A0000000000000001 /* waveform_render_data.c in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -317,6 +336,11 @@
 				A30000020000000000000001 /* gtest-all.cc in Sources */,
 				A30000030000000000000001 /* CacheTests.cpp in Sources */,
 				A30000040000000000000001 /* cache.c in Sources */,
+				A30000050000000000000001 /* UtilsTests.cpp in Sources */,
+				A30000060000000000000001 /* RenderDataTests.cpp in Sources */,
+				A30000070000000000000001 /* ddb_stub.c in Sources */,
+				A30000080000000000000001 /* utils.c in Sources */,
+				A30000090000000000000001 /* waveform_render_data.c in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
