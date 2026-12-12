@@ -625,6 +625,8 @@ waveform_generate_wavedata (gpointer user_data, DB_playItem_t *it, const char *u
     const double width = CONFIG_NUM_SAMPLES;
 
     DB_fileinfo_t *fileinfo = NULL;
+    float *data = NULL;
+    float *buffer = NULL;
 
     deadbeef->pl_lock ();
     const char *dec_meta = deadbeef->pl_find_meta_raw (it, ":DECODER");
@@ -653,9 +655,6 @@ waveform_generate_wavedata (gpointer user_data, DB_playItem_t *it, const char *u
             deadbeef->pl_unlock ();
             goto out;
         }
-        float *data;
-        float *buffer;
-
         if (fileinfo) {
             const float duration = deadbeef->pl_get_item_duration (it);
             const int num_updates = MAX (1, floorf (duration)/30);
@@ -785,19 +784,17 @@ waveform_generate_wavedata (gpointer user_data, DB_playItem_t *it, const char *u
             deadbeef->pl_unlock ();
             wavedata->data_len = counter;
             wavedata->channels = out_channels;
-
-
-            if (data) {
-                free (data);
-                data = NULL;
-            }
-            if (buffer) {
-                free (buffer);
-                buffer = NULL;
-            }
         }
     }
 out:
+    if (data) {
+        free (data);
+        data = NULL;
+    }
+    if (buffer) {
+        free (buffer);
+        buffer = NULL;
+    }
     if (dec && fileinfo) {
         dec->free (fileinfo);
         fileinfo = NULL;
