@@ -459,7 +459,12 @@ waveform_seekbar_draw (gpointer user_data, cairo_t *cr, waveform_rect_t *rect)
     const float pos = (deadbeef->streamer_get_playpos () * width)/ dur + left;
     int cursor_width = CONFIG_CURSOR_WIDTH;
 
-    if (!deadbeef->is_local_file (deadbeef->pl_find_meta_raw (trk, ":URI"))) {
+    deadbeef->pl_lock ();
+    const char *trk_uri = deadbeef->pl_find_meta_raw (trk, ":URI");
+    int is_local = trk_uri ? deadbeef->is_local_file (trk_uri) : 0;
+    deadbeef->pl_unlock ();
+
+    if (!is_local) {
         if (w->drawtimer) {
             g_source_remove (w->drawtimer);
             w->drawtimer = 0;
@@ -774,7 +779,10 @@ waveform_generate_wavedata (gpointer user_data, DB_playItem_t *it, const char *u
                 }
                 update_counter++;
             }
-            wavedata->fname = strdup (deadbeef->pl_find_meta_raw (it, ":URI"));
+            deadbeef->pl_lock ();
+            const char *meta_uri = deadbeef->pl_find_meta_raw (it, ":URI");
+            wavedata->fname = meta_uri ? strdup (meta_uri) : NULL;
+            deadbeef->pl_unlock ();
             wavedata->data_len = counter;
             wavedata->channels = out_channels;
 
@@ -891,7 +899,10 @@ waveform_get_wavedata (gpointer user_data)
         return;
     }
 
-    char *uri = strdup (deadbeef->pl_find_meta_raw (it, ":URI"));
+    deadbeef->pl_lock ();
+    const char *meta_uri = deadbeef->pl_find_meta_raw (it, ":URI");
+    char *uri = meta_uri ? strdup (meta_uri) : NULL;
+    deadbeef->pl_unlock ();
     if (!uri) {
         return;
     }
