@@ -1658,7 +1658,7 @@ static const char settings_dlg[] =
                 "(-1 scans every file): \"          spinbtn[-1,9999,1] "        CONFSTR_WF_MAX_FILE_LENGTH    " 180 ;\n"
     "property \"Use cache \"                        checkbox "                  CONFSTR_WF_CACHE_ENABLED        " 1 ;\n"
     "property \"Scroll wheel to seek \"             checkbox "                  CONFSTR_WF_SCROLL_ENABLED       " 1 ;\n"
-    "property \"Number of samples (per channel): \" spinbtn[2048,4092,2048] "   CONFSTR_WF_NUM_SAMPLES       " 2048 ;\n"
+    "property \"Number of samples (per channel): \" spinbtn[2048,4096,2048] "   CONFSTR_WF_NUM_SAMPLES       " 2048 ;\n"
 ;
 
 static DB_misc_t plugin = {
