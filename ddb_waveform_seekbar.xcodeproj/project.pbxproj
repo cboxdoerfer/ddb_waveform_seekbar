@@ -53,7 +53,7 @@
 		A40000040000000000000001 /* utils.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000F0000000000000001 /* utils.c */; };
 		A40000050000000000000001 /* waveform_core.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000170000000000000001 /* waveform_core.c */; };
 		A40000060000000000000001 /* waveform_render_data.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000130000000000000001 /* waveform_render_data.c */; };
-		A40000070000000000000001 /* WaveformConfigWindowController.m in Sources */ = {isa = PBXBuildFile; fileRef = B50000020000000000000001 /* WaveformConfigWindowController.m */; };
+		A40000070000000000000001 /* WaveformConfigViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = B50000020000000000000001 /* WaveformConfigViewController.m */; };
 		A40000080000000000000001 /* WaveformView.m in Sources */ = {isa = PBXBuildFile; fileRef = B50000040000000000000001 /* WaveformView.m */; };
 		A40000090000000000000001 /* WaveformWidget.m in Sources */ = {isa = PBXBuildFile; fileRef = B50000060000000000000001 /* WaveformWidget.m */; };
 		A400000A0000000000000001 /* WaveformPlugin.m in Sources */ = {isa = PBXBuildFile; fileRef = B50000070000000000000001 /* WaveformPlugin.m */; };
@@ -104,8 +104,8 @@
 		B40000030000000000000001 /* Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B40000040000000000000001 /* ddb_waveform_seekbar_cocoa.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = ddb_waveform_seekbar_cocoa.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
 
-		B50000010000000000000001 /* WaveformConfigWindowController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WaveformConfigWindowController.h; sourceTree = "<group>"; };
-		B50000020000000000000001 /* WaveformConfigWindowController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WaveformConfigWindowController.m; sourceTree = "<group>"; };
+		B50000010000000000000001 /* WaveformConfigViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WaveformConfigViewController.h; sourceTree = "<group>"; };
+		B50000020000000000000001 /* WaveformConfigViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WaveformConfigViewController.m; sourceTree = "<group>"; };
 		B50000030000000000000001 /* WaveformView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WaveformView.h; sourceTree = "<group>"; };
 		B50000040000000000000001 /* WaveformView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WaveformView.m; sourceTree = "<group>"; };
 		B50000050000000000000001 /* WaveformWidget.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WaveformWidget.h; sourceTree = "<group>"; };
@@ -197,8 +197,8 @@
 		D10000090000000000000001 /* cocoaui */ = {
 			isa = PBXGroup;
 			children = (
-				B50000010000000000000001 /* WaveformConfigWindowController.h */,
-				B50000020000000000000001 /* WaveformConfigWindowController.m */,
+				B50000010000000000000001 /* WaveformConfigViewController.h */,
+				B50000020000000000000001 /* WaveformConfigViewController.m */,
 				B50000030000000000000001 /* WaveformView.h */,
 				B50000040000000000000001 /* WaveformView.m */,
 				B50000050000000000000001 /* WaveformWidget.h */,
@@ -453,7 +453,7 @@
 				A40000040000000000000001 /* utils.c in Sources */,
 				A40000050000000000000001 /* waveform_core.c in Sources */,
 				A40000060000000000000001 /* waveform_render_data.c in Sources */,
-				A40000070000000000000001 /* WaveformConfigWindowController.m in Sources */,
+				A40000070000000000000001 /* WaveformConfigViewController.m in Sources */,
 				A40000080000000000000001 /* WaveformView.m in Sources */,
 				A40000090000000000000001 /* WaveformWidget.m in Sources */,
 				A400000A0000000000000001 /* WaveformPlugin.m in Sources */,

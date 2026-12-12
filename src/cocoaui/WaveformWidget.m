@@ -1,6 +1,6 @@
 #import "WaveformWidget.h"
 #import "WaveformView.h"
-#import "WaveformConfigWindowController.h"
+#import "WaveformConfigViewController.h"
 
 #include <limits.h>
 #include <pthread.h>
@@ -35,7 +35,7 @@ static int g_waveform_instance_count = 0;
 @property (nonatomic, weak) id<DdbCocoaWidgetHostProtocol> host;
 @property (nonatomic, strong) WaveformView *waveformView;
 @property (nonatomic, strong, nullable) NSTimer *drawTimer;
-@property (nonatomic, strong, nullable) WaveformConfigWindowController *configController;
+@property (nonatomic, strong, nullable) NSPopover *preferencesPopover;
 
 - (BOOL)isDestroying;
 - (void)handleDecodeProgressData:(nullable const short *)data
@@ -140,8 +140,8 @@ cocoa_decode_thread (void *user_data)
     [self.drawTimer invalidate];
     self.drawTimer = nil;
 
-    [self.configController close];
-    self.configController = nil;
+    [self.preferencesPopover close];
+    self.preferencesPopover = nil;
 
     pthread_mutex_lock (&_mutex);
     _destroying = YES;
@@ -248,10 +248,21 @@ cocoa_decode_thread (void *user_data)
 }
 
 - (void)openConfig:(id)sender {
-    if (!self.configController) {
-        self.configController = [[WaveformConfigWindowController alloc] init];
+    if (self.preferencesPopover != nil) {
+        [self.preferencesPopover close];
+        self.preferencesPopover = nil;
     }
-    [self.configController showPanel];
+
+    self.preferencesPopover = [NSPopover new];
+    self.preferencesPopover.behavior = NSPopoverBehaviorTransient;
+
+    WaveformConfigViewController *preferencesViewController = [WaveformConfigViewController new];
+    preferencesViewController.popover = self.preferencesPopover;
+    self.preferencesPopover.contentViewController = preferencesViewController;
+
+    [self.preferencesPopover showRelativeToRect:NSZeroRect
+                                         ofView:self.waveformView
+                                  preferredEdge:NSRectEdgeMaxY];
 }
 
 #pragma mark - Background Decoding
