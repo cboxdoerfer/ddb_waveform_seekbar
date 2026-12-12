@@ -142,7 +142,7 @@ waveform_db_write (char const *fname, short *buffer, int buffer_len, int channel
     int rc;
     sqlite3_stmt* p = 0;
 
-    char* query = "INSERT INTO wave (path, channels, compression, data) VALUES (?, ?, ?, ?);";
+    const char* query = "INSERT OR REPLACE INTO wave (path, channels, compression, data) VALUES (?, ?, ?, ?);";
     rc = sqlite3_prepare_v2 (db, query, strlen(query), &p, NULL);
     if (rc != SQLITE_OK) {
         fprintf(stderr, "write_perpare: SQL error: %d\n", rc);
