@@ -33,10 +33,10 @@ GTK3_CFLAGS?=`pkg-config --cflags gtk+-3.0`
 GTK2_LIBS?=`pkg-config --libs gtk+-2.0`
 GTK3_LIBS?=`pkg-config --libs gtk+-3.0`
 
-SQLITE_LIBS?=-lsqlite3 -lpthread -lm
+SQLITE_LIBS?=-lsqlite3
 
 CC?=gcc
-override CFLAGS+=-Wall -O2 -g -fPIC -std=c99 -D_GNU_SOURCE -Isrc -Isrc/gtkui
+override CFLAGS+=-Wall -O2 -fPIC -std=c99 -D_GNU_SOURCE -Isrc -Isrc/gtkui
 override LDFLAGS+=-shared
 
 GTK2_DIR?=gtk2
@@ -57,12 +57,12 @@ define compile_debug
 endef
 
 define link
-	$(CC) $(LDFLAGS) $1 $2 $3 -o $@
+	$(CC) $(CFLAGS) $(LDFLAGS) $1 $2 $3 -lpthread -lm -o $@
 endef
 
 define link_debug
-	echo $(CC) $(LDFLAGS) $1 $2 $3 -o $@
-	$(CC) $(LDFLAGS) $1 $2 $3 -o $@
+	echo $(CC) $(CFLAGS) $(LDFLAGS) $1 $2 $3 -lpthread -lm -o $@
+	$(CC) $(CFLAGS) $(LDFLAGS) $1 $2 $3 -lpthread -lm -o $@
 endef
 
 # Builds both GTK+2 and GTK+3 versions of the plugin.
