@@ -124,16 +124,22 @@ waveform_db_read (char const *fname, short *buffer, int buffer_len, int *channel
     }
 
     *channels = sqlite3_column_int (p,0);
-    short *data = (short *)sqlite3_column_blob (p,1);
+    const short *data = (const short *)sqlite3_column_blob (p,1);
 
     int bytes = sqlite3_column_bytes (p,1);
-    if (bytes > buffer_len * sizeof(short)) {
-        bytes = buffer_len;
+    int max_bytes = buffer_len * (int)sizeof(short);
+    if (bytes > max_bytes) {
+        bytes = max_bytes;
     }
-    memcpy (buffer,data,bytes);
+    if (data && bytes > 0) {
+        memcpy (buffer, data, bytes);
+    }
+    else {
+        bytes = 0;
+    }
 
     sqlite3_finalize (p);
-    return bytes / sizeof(short);
+    return bytes / (int)sizeof(short);
 }
 
 void
