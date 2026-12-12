@@ -31,13 +31,20 @@ static sqlite3 *db;
 void
 waveform_db_open (const char* path)
 {
-    sqlite3_close(db);
+    if (db) {
+        sqlite3_close(db);
+        db = NULL;
+    }
+    if (!path) {
+        return;
+    }
     char db_path[1024] = "";
     snprintf (db_path, sizeof(db_path)/sizeof (char), "%s/%s", path, "wavecache.db");
     int rc = sqlite3_open(db_path, &db);
     if (rc) {
         fprintf(stderr, "Can't open database: %s\n", sqlite3_errmsg(db));
         sqlite3_close(db);
+        db = NULL;
         return;
     }
 }
@@ -45,16 +52,22 @@ waveform_db_open (const char* path)
 void
 waveform_db_close ()
 {
-    sqlite3_close(db);
+    if (db) {
+        sqlite3_close(db);
+        db = NULL;
+    }
 }
 
 void
 waveform_db_init (char const *fname)
 {
+    if (!db) {
+        return;
+    }
     char *zErrMsg = 0;
     int rc;
 
-    char *query = "CREATE TABLE IF NOT EXISTS wave ( path TEXT PRIMARY KEY NOT NULL, channels INTEGER NOT NULL, compression INTEGER, data BLOB)";
+    const char *query = "CREATE TABLE IF NOT EXISTS wave ( path TEXT PRIMARY KEY NOT NULL, channels INTEGER NOT NULL, compression INTEGER, data BLOB)";
     rc = sqlite3_exec(db, query, NULL, 0, &zErrMsg);
     if (rc != SQLITE_OK) {
         fprintf(stderr, "SQL error: %s\n", zErrMsg);
@@ -65,13 +78,18 @@ waveform_db_init (char const *fname)
 int
 waveform_db_cached (char const *fname)
 {
+    if (!db || !fname) {
+        return 0;
+    }
     int rc;
     sqlite3_stmt* p = 0;
 
     char* query = sqlite3_mprintf ("SELECT * FROM wave WHERE path = '%q'", fname);
-    rc = sqlite3_prepare_v2 (db, query, strlen(query), &p, NULL);
+    rc = sqlite3_prepare_v2 (db, query, (int)strlen(query), &p, NULL);
     if (rc != SQLITE_OK) {
         fprintf(stderr, "cached_perpare: SQL error: %d\n", rc);
+        sqlite3_finalize (p);
+        return 0;
     }
     rc = sqlite3_step (p);
     if (rc == SQLITE_ROW) {
@@ -85,17 +103,24 @@ waveform_db_cached (char const *fname)
 int
 waveform_db_delete (char const *fname)
 {
+    if (!db || !fname) {
+        return 0;
+    }
     int rc;
     sqlite3_stmt* p = 0;
 
     char* query = sqlite3_mprintf ("DELETE FROM wave WHERE path = '%q'", fname);
-    rc = sqlite3_prepare_v2 (db, query, strlen(query), &p, NULL);
+    rc = sqlite3_prepare_v2 (db, query, (int)strlen(query), &p, NULL);
     if (rc != SQLITE_OK) {
         fprintf(stderr, "delete_perpare: SQL error: %d\n", rc);
+        sqlite3_finalize (p);
+        return 0;
     }
     rc = sqlite3_step (p);
     if (rc != SQLITE_DONE) {
         fprintf(stderr, "delete_exec: SQL error: %d\n", rc);
+        sqlite3_finalize (p);
+        return 0;
     }
     sqlite3_finalize (p);
     return 1;
@@ -104,13 +129,18 @@ waveform_db_delete (char const *fname)
 int
 waveform_db_read (char const *fname, short *buffer, int buffer_len, int *channels)
 {
+    if (!db || !fname || !buffer || buffer_len <= 0 || !channels) {
+        return 0;
+    }
     int rc;
     sqlite3_stmt* p = 0;
 
     char* query = sqlite3_mprintf("SELECT channels, data FROM wave WHERE path = '%q'", fname);
-    rc = sqlite3_prepare_v2 (db, query, strlen(query), &p, NULL);
+    rc = sqlite3_prepare_v2 (db, query, (int)strlen(query), &p, NULL);
     if (rc != SQLITE_OK) {
         fprintf(stderr, "read_perpare: SQL error: %d\n", rc);
+        sqlite3_finalize (p);
+        return 0;
     }
     rc = sqlite3_step (p);
     if (rc == SQLITE_DONE) {
@@ -145,13 +175,18 @@ waveform_db_read (char const *fname, short *buffer, int buffer_len, int *channel
 void
 waveform_db_write (char const *fname, short *buffer, int buffer_len, int channels, int compression)
 {
+    if (!db || !fname || !buffer || buffer_len < 0) {
+        return;
+    }
     int rc;
     sqlite3_stmt* p = 0;
 
     const char* query = "INSERT OR REPLACE INTO wave (path, channels, compression, data) VALUES (?, ?, ?, ?);";
-    rc = sqlite3_prepare_v2 (db, query, strlen(query), &p, NULL);
+    rc = sqlite3_prepare_v2 (db, query, (int)strlen(query), &p, NULL);
     if (rc != SQLITE_OK) {
         fprintf(stderr, "write_perpare: SQL error: %d\n", rc);
+        sqlite3_finalize (p);
+        return;
     }
     rc = sqlite3_bind_text (p, 1, fname, -1, SQLITE_STATIC);
     if (rc != SQLITE_OK) {
