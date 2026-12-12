@@ -131,6 +131,12 @@ waveform_draw (void *user_data, int shaded);
 static gboolean
 waveform_set_refresh_interval (void *user_data, int interval);
 
+static void
+waveform_schedule_redraw (waveform_t *w);
+
+static void
+waveform_schedule_ruler_redraw (waveform_t *w);
+
 static color_t
 waveform_color_contrast (color_t *color)
 {
