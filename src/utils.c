@@ -80,11 +80,22 @@ queue_add (const char *fname)
 void
 queue_pop (const char *fname)
 {
+    if (!mutex || !fname) {
+        return;
+    }
     deadbeef->mutex_lock (mutex);
-    cache_query_t *next = NULL;
-    for (cache_query_t *q = queue; q; q = q->next) {
+    cache_query_t *prev = NULL;
+    for (cache_query_t *q = queue; q; prev = q, q = q->next) {
         if (!strcmp (fname, q->fname)) {
-            next = q->next;
+            if (prev) {
+                prev->next = q->next;
+            }
+            else {
+                queue = q->next;
+            }
+            if (q == queue_tail) {
+                queue_tail = prev;
+            }
             if (q->fname) {
                 trace ("waveform: removed from queue. (%s)\n",q->fname);
                 free (q->fname);
@@ -92,10 +103,6 @@ queue_pop (const char *fname)
             free (q);
             break;
         }
-    }
-    queue = next;
-    if (!queue) {
-        queue_tail = NULL;
     }
     deadbeef->mutex_unlock (mutex);
 }
