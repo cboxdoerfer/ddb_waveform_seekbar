@@ -42,9 +42,9 @@ LDFLAGS+=-shared
 GTK2_DIR?=gtk2
 GTK3_DIR?=gtk3
 
-SOURCES?=$(wildcard *.c)
-OBJ_GTK2?=$(patsubst %.c, $(GTK2_DIR)/%.o, $(SOURCES))
-OBJ_GTK3?=$(patsubst %.c, $(GTK3_DIR)/%.o, $(SOURCES))
+SOURCES?=$(wildcard src/*.c)
+OBJ_GTK2?=$(patsubst src/%.c, $(GTK2_DIR)/%.o, $(SOURCES))
+OBJ_GTK3?=$(patsubst src/%.c, $(GTK3_DIR)/%.o, $(SOURCES))
 
 define compile
 	$(CC) $(CFLAGS) $1 $2 $< -c -o $@
@@ -91,11 +91,11 @@ $(GTK3_DIR)/$(OUT_GTK3): $(OBJ_GTK3)
 	@$(call link, $(OBJ_GTK3), $(GTK3_LIBS), $(SQLITE_LIBS))
 	@echo "Done!"
 
-$(GTK2_DIR)/%.o: %.c
+$(GTK2_DIR)/%.o: src/%.c
 	@echo "Compiling $(subst $(GTK2_DIR)/,,$@)"
 	@$(call compile, $(GTK2_CFLAGS))
 
-$(GTK3_DIR)/%.o: %.c
+$(GTK3_DIR)/%.o: src/%.c
 	@echo "Compiling $(subst $(GTK3_DIR)/,,$@)"
 	@$(call compile, $(GTK3_CFLAGS))
 
