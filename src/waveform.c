@@ -82,6 +82,8 @@ typedef struct
     guint resizetimer;
     guint redraw_idle_id;
     guint ruler_redraw_idle_id;
+    guint config_idle_id;
+    guint refresh_idle_id;
     int destroying;
     int active_jobs;
     uintptr_t cond;
@@ -333,6 +335,54 @@ waveform_schedule_ruler_redraw (waveform_t *w)
     deadbeef->mutex_lock (w->mutex);
     if (!w->destroying && !w->ruler_redraw_idle_id) {
         w->ruler_redraw_idle_id = g_idle_add (ruler_redraw_cb, w);
+    }
+    deadbeef->mutex_unlock (w->mutex);
+}
+
+static gboolean
+config_changed_idle_cb (void *user_data)
+{
+    waveform_t *w = user_data;
+    deadbeef->mutex_lock (w->mutex);
+    w->config_idle_id = 0;
+    int destroying = w->destroying;
+    deadbeef->mutex_unlock (w->mutex);
+    if (!destroying) {
+        on_config_changed (w);
+    }
+    return FALSE;
+}
+
+static void
+waveform_schedule_config_changed (waveform_t *w)
+{
+    deadbeef->mutex_lock (w->mutex);
+    if (!w->destroying && !w->config_idle_id) {
+        w->config_idle_id = g_idle_add (config_changed_idle_cb, w);
+    }
+    deadbeef->mutex_unlock (w->mutex);
+}
+
+static gboolean
+refresh_interval_idle_cb (void *user_data)
+{
+    waveform_t *w = user_data;
+    deadbeef->mutex_lock (w->mutex);
+    w->refresh_idle_id = 0;
+    int destroying = w->destroying;
+    deadbeef->mutex_unlock (w->mutex);
+    if (!destroying) {
+        waveform_set_refresh_interval (w, CONFIG_REFRESH_INTERVAL);
+    }
+    return FALSE;
+}
+
+static void
+waveform_schedule_refresh_interval (waveform_t *w)
+{
+    deadbeef->mutex_lock (w->mutex);
+    if (!w->destroying && !w->refresh_idle_id) {
+        w->refresh_idle_id = g_idle_add (refresh_interval_idle_cb, w);
     }
     deadbeef->mutex_unlock (w->mutex);
 }
@@ -1266,12 +1316,11 @@ static int
 waveform_message (ddb_gtkui_widget_t *widget, uint32_t id, uintptr_t ctx, uint32_t p1, uint32_t p2)
 {
     waveform_t *w = (waveform_t *)widget;
-    intptr_t tid;
 
     switch (id) {
     case DB_EV_SONGSTARTED:
         playback_status = PLAYING;
-        waveform_set_refresh_interval (w, CONFIG_REFRESH_INTERVAL);
+        waveform_schedule_refresh_interval (w);
         waveform_schedule_redraw (w);
         waveform_schedule_ruler_redraw (w);
         waveform_start_wavedata_thread (w);
@@ -1287,7 +1336,7 @@ waveform_message (ddb_gtkui_widget_t *widget, uint32_t id, uintptr_t ctx, uint32
         waveform_schedule_ruler_redraw (w);
         break;
     case DB_EV_CONFIGCHANGED:
-        on_config_changed (w);
+        waveform_schedule_config_changed (w);
         break;
     case DB_EV_PAUSED:
         if (p1) {
@@ -1295,8 +1344,9 @@ waveform_message (ddb_gtkui_widget_t *widget, uint32_t id, uintptr_t ctx, uint32
         }
         else {
             playback_status = PLAYING;
-            waveform_set_refresh_interval (w, CONFIG_REFRESH_INTERVAL);
+            waveform_schedule_refresh_interval (w);
         }
+        break;
     }
     return 0;
 }
@@ -1317,6 +1367,14 @@ waveform_destroy (ddb_gtkui_widget_t *widget)
     if (w->ruler_redraw_idle_id) {
         g_source_remove (w->ruler_redraw_idle_id);
         w->ruler_redraw_idle_id = 0;
+    }
+    if (w->config_idle_id) {
+        g_source_remove (w->config_idle_id);
+        w->config_idle_id = 0;
+    }
+    if (w->refresh_idle_id) {
+        g_source_remove (w->refresh_idle_id);
+        w->refresh_idle_id = 0;
     }
     waveform_db_close ();
     if (w->drawtimer) {
