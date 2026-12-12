@@ -623,16 +623,16 @@ waveform_generate_wavedata (gpointer user_data, DB_playItem_t *it, const char *u
 
     deadbeef->pl_lock ();
     const char *dec_meta = deadbeef->pl_find_meta_raw (it, ":DECODER");
-    char decoder_id[100];
-    if (dec_meta) {
-        strncpy (decoder_id, dec_meta, sizeof (decoder_id));
-    }
+    char decoder_id[100] = "";
     DB_decoder_t *dec = NULL;
-    DB_decoder_t **decoders = deadbeef->plug_get_decoder_list ();
-    for (int i = 0; decoders[i]; i++) {
-        if (!strcmp (decoders[i]->plugin.id, decoder_id)) {
-            dec = decoders[i];
-            break;
+    if (dec_meta) {
+        snprintf (decoder_id, sizeof (decoder_id), "%s", dec_meta);
+        DB_decoder_t **decoders = deadbeef->plug_get_decoder_list ();
+        for (int i = 0; decoders[i]; i++) {
+            if (!strcmp (decoders[i]->plugin.id, decoder_id)) {
+                dec = decoders[i];
+                break;
+            }
         }
     }
     deadbeef->pl_unlock ();
