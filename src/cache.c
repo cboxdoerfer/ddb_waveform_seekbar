@@ -84,13 +84,14 @@ waveform_db_cached (char const *fname)
     int rc;
     sqlite3_stmt* p = 0;
 
-    char* query = sqlite3_mprintf ("SELECT * FROM wave WHERE path = '%q'", fname);
-    rc = sqlite3_prepare_v2 (db, query, (int)strlen(query), &p, NULL);
+    const char* query = "SELECT 1 FROM wave WHERE path = ?;";
+    rc = sqlite3_prepare_v2 (db, query, -1, &p, NULL);
     if (rc != SQLITE_OK) {
-        fprintf(stderr, "cached_perpare: SQL error: %d\n", rc);
+        fprintf(stderr, "cached_prepare: SQL error: %d\n", rc);
         sqlite3_finalize (p);
         return 0;
     }
+    sqlite3_bind_text (p, 1, fname, -1, SQLITE_STATIC);
     rc = sqlite3_step (p);
     if (rc == SQLITE_ROW) {
         sqlite3_finalize (p);
@@ -109,13 +110,14 @@ waveform_db_delete (char const *fname)
     int rc;
     sqlite3_stmt* p = 0;
 
-    char* query = sqlite3_mprintf ("DELETE FROM wave WHERE path = '%q'", fname);
-    rc = sqlite3_prepare_v2 (db, query, (int)strlen(query), &p, NULL);
+    const char* query = "DELETE FROM wave WHERE path = ?;";
+    rc = sqlite3_prepare_v2 (db, query, -1, &p, NULL);
     if (rc != SQLITE_OK) {
-        fprintf(stderr, "delete_perpare: SQL error: %d\n", rc);
+        fprintf(stderr, "delete_prepare: SQL error: %d\n", rc);
         sqlite3_finalize (p);
         return 0;
     }
+    sqlite3_bind_text (p, 1, fname, -1, SQLITE_STATIC);
     rc = sqlite3_step (p);
     if (rc != SQLITE_DONE) {
         fprintf(stderr, "delete_exec: SQL error: %d\n", rc);
@@ -135,13 +137,14 @@ waveform_db_read (char const *fname, short *buffer, int buffer_len, int *channel
     int rc;
     sqlite3_stmt* p = 0;
 
-    char* query = sqlite3_mprintf("SELECT channels, data FROM wave WHERE path = '%q'", fname);
-    rc = sqlite3_prepare_v2 (db, query, (int)strlen(query), &p, NULL);
+    const char* query = "SELECT channels, data FROM wave WHERE path = ?;";
+    rc = sqlite3_prepare_v2 (db, query, -1, &p, NULL);
     if (rc != SQLITE_OK) {
-        fprintf(stderr, "read_perpare: SQL error: %d\n", rc);
+        fprintf(stderr, "read_prepare: SQL error: %d\n", rc);
         sqlite3_finalize (p);
         return 0;
     }
+    sqlite3_bind_text (p, 1, fname, -1, SQLITE_STATIC);
     rc = sqlite3_step (p);
     if (rc == SQLITE_DONE) {
         sqlite3_finalize (p);
