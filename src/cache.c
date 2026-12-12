@@ -24,18 +24,22 @@
     Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 
+#include <pthread.h>
 #include "cache.h"
 
 static sqlite3 *db;
+static pthread_mutex_t db_mutex = PTHREAD_MUTEX_INITIALIZER;
 
 void
 waveform_db_open (const char* path)
 {
+    pthread_mutex_lock (&db_mutex);
     if (db) {
         sqlite3_close(db);
         db = NULL;
     }
     if (!path) {
+        pthread_mutex_unlock (&db_mutex);
         return;
     }
     char db_path[1024] = "";
@@ -45,23 +49,27 @@ waveform_db_open (const char* path)
         fprintf(stderr, "Can't open database: %s\n", sqlite3_errmsg(db));
         sqlite3_close(db);
         db = NULL;
-        return;
     }
+    pthread_mutex_unlock (&db_mutex);
 }
 
 void
 waveform_db_close ()
 {
+    pthread_mutex_lock (&db_mutex);
     if (db) {
         sqlite3_close(db);
         db = NULL;
     }
+    pthread_mutex_unlock (&db_mutex);
 }
 
 void
 waveform_db_init (char const *fname)
 {
+    pthread_mutex_lock (&db_mutex);
     if (!db) {
+        pthread_mutex_unlock (&db_mutex);
         return;
     }
     char *zErrMsg = 0;
@@ -73,15 +81,19 @@ waveform_db_init (char const *fname)
         fprintf(stderr, "SQL error: %s\n", zErrMsg);
     }
     sqlite3_free(zErrMsg);
+    pthread_mutex_unlock (&db_mutex);
 }
 
 int
 waveform_db_cached (char const *fname)
 {
+    pthread_mutex_lock (&db_mutex);
     if (!db || !fname) {
+        pthread_mutex_unlock (&db_mutex);
         return 0;
     }
     int rc;
+    int result = 0;
     sqlite3_stmt* p = 0;
 
     const char* query = "SELECT 1 FROM wave WHERE path = ?;";
@@ -89,25 +101,29 @@ waveform_db_cached (char const *fname)
     if (rc != SQLITE_OK) {
         fprintf(stderr, "cached_prepare: SQL error: %d\n", rc);
         sqlite3_finalize (p);
+        pthread_mutex_unlock (&db_mutex);
         return 0;
     }
     sqlite3_bind_text (p, 1, fname, -1, SQLITE_STATIC);
     rc = sqlite3_step (p);
     if (rc == SQLITE_ROW) {
-        sqlite3_finalize (p);
-        return 1;
+        result = 1;
     }
     sqlite3_finalize (p);
-    return 0;
+    pthread_mutex_unlock (&db_mutex);
+    return result;
 }
 
 int
 waveform_db_delete (char const *fname)
 {
+    pthread_mutex_lock (&db_mutex);
     if (!db || !fname) {
+        pthread_mutex_unlock (&db_mutex);
         return 0;
     }
     int rc;
+    int result = 1;
     sqlite3_stmt* p = 0;
 
     const char* query = "DELETE FROM wave WHERE path = ?;";
@@ -115,23 +131,26 @@ waveform_db_delete (char const *fname)
     if (rc != SQLITE_OK) {
         fprintf(stderr, "delete_prepare: SQL error: %d\n", rc);
         sqlite3_finalize (p);
+        pthread_mutex_unlock (&db_mutex);
         return 0;
     }
     sqlite3_bind_text (p, 1, fname, -1, SQLITE_STATIC);
     rc = sqlite3_step (p);
     if (rc != SQLITE_DONE) {
         fprintf(stderr, "delete_exec: SQL error: %d\n", rc);
-        sqlite3_finalize (p);
-        return 0;
+        result = 0;
     }
     sqlite3_finalize (p);
-    return 1;
+    pthread_mutex_unlock (&db_mutex);
+    return result;
 }
 
 int
 waveform_db_read (char const *fname, short *buffer, int buffer_len, int *channels)
 {
+    pthread_mutex_lock (&db_mutex);
     if (!db || !fname || !buffer || buffer_len <= 0 || !channels) {
+        pthread_mutex_unlock (&db_mutex);
         return 0;
     }
     int rc;
@@ -142,17 +161,20 @@ waveform_db_read (char const *fname, short *buffer, int buffer_len, int *channel
     if (rc != SQLITE_OK) {
         fprintf(stderr, "read_prepare: SQL error: %d\n", rc);
         sqlite3_finalize (p);
+        pthread_mutex_unlock (&db_mutex);
         return 0;
     }
     sqlite3_bind_text (p, 1, fname, -1, SQLITE_STATIC);
     rc = sqlite3_step (p);
     if (rc == SQLITE_DONE) {
         sqlite3_finalize (p);
+        pthread_mutex_unlock (&db_mutex);
         return 0;
     }
     else if (rc != SQLITE_ROW) {
         fprintf(stderr, "read_exec: SQL error: %d\n", rc);
         sqlite3_finalize (p);
+        pthread_mutex_unlock (&db_mutex);
         return 0;
     }
 
@@ -172,13 +194,16 @@ waveform_db_read (char const *fname, short *buffer, int buffer_len, int *channel
     }
 
     sqlite3_finalize (p);
+    pthread_mutex_unlock (&db_mutex);
     return bytes / (int)sizeof(short);
 }
 
 void
 waveform_db_write (char const *fname, short *buffer, int buffer_len, int channels, int compression)
 {
+    pthread_mutex_lock (&db_mutex);
     if (!db || !fname || !buffer || buffer_len < 0) {
+        pthread_mutex_unlock (&db_mutex);
         return;
     }
     int rc;
@@ -189,6 +214,7 @@ waveform_db_write (char const *fname, short *buffer, int buffer_len, int channel
     if (rc != SQLITE_OK) {
         fprintf(stderr, "write_perpare: SQL error: %d\n", rc);
         sqlite3_finalize (p);
+        pthread_mutex_unlock (&db_mutex);
         return;
     }
     rc = sqlite3_bind_text (p, 1, fname, -1, SQLITE_STATIC);
@@ -212,4 +238,5 @@ waveform_db_write (char const *fname, short *buffer, int buffer_len, int channel
         fprintf(stderr, "write_exec: SQL error: %d\n", rc);
     }
     sqlite3_finalize (p);
+    pthread_mutex_unlock (&db_mutex);
 }
