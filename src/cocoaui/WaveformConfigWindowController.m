@@ -68,6 +68,8 @@ rgb16FromColor (NSColor *color, waveform_rgb16_t *rgb, uint16_t *alpha)
 - (NSColorWell *)makeColorWell {
     NSColorWell *well = [[NSColorWell alloc] initWithFrame:NSMakeRect(0, 0, 44, 24)];
     well.translatesAutoresizingMaskIntoConstraints = NO;
+    well.target = self;
+    well.action = @selector(settingChanged:);
     [well.widthAnchor constraintEqualToConstant:44].active = YES;
     [well.heightAnchor constraintEqualToConstant:24].active = YES;
     return well;
@@ -125,9 +127,9 @@ rgb16FromColor (NSColor *color, waveform_rgb16_t *rgb, uint16_t *alpha)
 
     self.spikesRadio = [NSButton radioButtonWithTitle:@"Spikes" target:self action:@selector(renderMethodChanged:)];
     self.barsRadio = [NSButton radioButtonWithTitle:@"Bars" target:self action:@selector(renderMethodChanged:)];
-    self.fillCheckbox = [self makeCheckbox:@"Fill waveform" action:nil];
+    self.fillCheckbox = [self makeCheckbox:@"Fill waveform" action:@selector(settingChanged:)];
     self.soundcloudCheckbox = [self makeCheckbox:@"Soundcloud style" action:@selector(soundcloudToggled:)];
-    self.shadeCheckbox = [self makeCheckbox:@"Shade waveform" action:nil];
+    self.shadeCheckbox = [self makeCheckbox:@"Shade waveform" action:@selector(settingChanged:)];
 
     NSStackView *styleStack = [NSStackView stackViewWithViews:@[
         self.spikesRadio,
@@ -160,10 +162,10 @@ rgb16FromColor (NSColor *color, waveform_rgb16_t *rgb, uint16_t *alpha)
     optionsBox.title = @"Options";
     optionsBox.translatesAutoresizingMaskIntoConstraints = NO;
 
-    self.downmixCheckbox = [self makeCheckbox:@"Downmix to mono" action:nil];
-    self.logScaleCheckbox = [self makeCheckbox:@"Logarithmic scale" action:nil];
-    self.displayRmsCheckbox = [self makeCheckbox:@"Display RMS" action:nil];
-    self.displayRulerCheckbox = [self makeCheckbox:@"Display Ruler" action:nil];
+    self.downmixCheckbox = [self makeCheckbox:@"Downmix to mono" action:@selector(settingChanged:)];
+    self.logScaleCheckbox = [self makeCheckbox:@"Logarithmic scale" action:@selector(settingChanged:)];
+    self.displayRmsCheckbox = [self makeCheckbox:@"Display RMS" action:@selector(settingChanged:)];
+    self.displayRulerCheckbox = [self makeCheckbox:@"Display Ruler" action:@selector(settingChanged:)];
 
     NSStackView *optionsStack = [NSStackView stackViewWithViews:@[
         self.downmixCheckbox,
@@ -184,13 +186,10 @@ rgb16FromColor (NSColor *color, waveform_rgb16_t *rgb, uint16_t *alpha)
     ]];
 
     // Action buttons
-    NSButton *applyBtn = [NSButton buttonWithTitle:@"Apply" target:self action:@selector(applyAction:)];
-    NSButton *cancelBtn = [NSButton buttonWithTitle:@"Cancel" target:self action:@selector(cancelAction:)];
-    cancelBtn.keyEquivalent = @"\033";
-    NSButton *okBtn = [NSButton buttonWithTitle:@"OK" target:self action:@selector(okAction:)];
-    okBtn.keyEquivalent = @"\r";
+    NSButton *closeBtn = [NSButton buttonWithTitle:@"Close" target:self action:@selector(closeAction:)];
+    closeBtn.keyEquivalent = @"\033";
 
-    NSStackView *buttonRow = [NSStackView stackViewWithViews:@[applyBtn, cancelBtn, okBtn]];
+    NSStackView *buttonRow = [NSStackView stackViewWithViews:@[closeBtn]];
     buttonRow.orientation = NSUserInterfaceLayoutOrientationHorizontal;
     buttonRow.spacing = 8;
     buttonRow.translatesAutoresizingMaskIntoConstraints = NO;
@@ -275,22 +274,19 @@ rgb16FromColor (NSColor *color, waveform_rgb16_t *rgb, uint16_t *alpha)
         self.spikesRadio.state = NSControlStateValueOff;
         self.barsRadio.state = NSControlStateValueOn;
     }
+    [self saveToConfig];
 }
 
 - (void)soundcloudToggled:(id)sender {
     self.displayRmsCheckbox.enabled = (self.soundcloudCheckbox.state != NSControlStateValueOn);
-}
-
-- (void)applyAction:(id)sender {
     [self saveToConfig];
 }
 
-- (void)cancelAction:(id)sender {
-    [self close];
+- (void)settingChanged:(id)sender {
+    [self saveToConfig];
 }
 
-- (void)okAction:(id)sender {
-    [self saveToConfig];
+- (void)closeAction:(id)sender {
     [self close];
 }
 
