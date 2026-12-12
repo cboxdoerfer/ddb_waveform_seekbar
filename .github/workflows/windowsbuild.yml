@@ -12,14 +12,16 @@ jobs:
       with:
         submodules: recursive
 
-    - name: Checkout DeaDBeeF headers
-      run: git clone --depth 1 https://github.com/DeaDBeeF-Player/deadbeef.git ../deadbeef
-
     - name: Install build tools
       run: |
         sudo apt-get update
         sudo apt-get install -y --no-install-recommends \
-          git wget xz-utils zstd python3 make pkgconf
+          git curl ca-certificates bzip2 wget xz-utils zstd python3 make pkgconf
+
+    - name: Download DeaDBeeF headers
+      run: |
+        mkdir -p ../deadbeef/include
+        curl -fSL https://sourceforge.net/projects/deadbeef/files/staticdeps/ddb-headers-latest.tar.bz2/download | tar -xj -C ../deadbeef/include
 
     - name: Setup llvm-mingw and MSYS2 sysroot
       run: |
@@ -43,7 +45,7 @@ jobs:
         make CC="$CC" \
           OUT_GTK2=ddb_misc_waveform_GTK2.dll \
           OUT_GTK3=ddb_misc_waveform_GTK3.dll \
-          CFLAGS="$CFLAGS -I../deadbeef/include -I../deadbeef/plugins/gtkui" \
+          CFLAGS="$CFLAGS -I../deadbeef/include" \
           LDFLAGS="$LDFLAGS" \
           GTK2_CFLAGS="$(pkg-config --cflags gtk+-2.0)" \
           GTK2_LIBS="$(pkg-config --libs gtk+-2.0)" \

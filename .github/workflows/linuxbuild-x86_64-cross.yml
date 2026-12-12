@@ -20,7 +20,7 @@ jobs:
         EOF
         apt-get -qq update
         apt-get install -y -qq \
-          clang make pkg-config git bzip2 libc6-dev \
+          clang make pkg-config git curl ca-certificates bzip2 libc6-dev \
           gcc-x86-64-linux-gnu g++-x86-64-linux-gnu binutils-x86-64-linux-gnu binutils-multiarch \
           libsqlite3-dev:amd64
 
@@ -41,8 +41,10 @@ jobs:
       with:
         submodules: recursive
 
-    - name: Checkout DeaDBeeF headers
-      run: git clone --depth 1 https://github.com/DeaDBeeF-Player/deadbeef.git ../deadbeef
+    - name: Download DeaDBeeF headers
+      run: |
+        mkdir -p ../deadbeef/include
+        curl -fSL https://sourceforge.net/projects/deadbeef/files/staticdeps/ddb-headers-latest.tar.bz2/download | tar -xj -C ../deadbeef/include
 
     - name: Fetch static-deps
       uses: dawidd6/action-download-artifact@v6
@@ -71,7 +73,7 @@ jobs:
         GTK3_LIBS="-L${GTK_ROOT_310}/lib -L${GTK_ROOT_310}/lib/x86_64-linux-gnu -lgtk-3 -lgdk-3 -lpangocairo-1.0 -lpango-1.0 -latk-1.0 -lcairo-gobject -lcairo -lgdk_pixbuf-2.0 -lgio-2.0 -lgobject-2.0 -lgthread-2.0 -lglib-2.0"
 
         make CC=x86_64-linux-gnu-clang \
-          CFLAGS="-m64 -I../deadbeef/include -I../deadbeef/plugins/gtkui" \
+          CFLAGS="-m64 -I../deadbeef/include" \
           LDFLAGS="-m64 -L/usr/lib/x86_64-linux-gnu" \
           GTK2_CFLAGS="$GTK2_CFLAGS" \
           GTK2_LIBS="$GTK2_LIBS" \
