@@ -80,6 +80,11 @@ typedef struct
     GtkWidget *frame;
     guint drawtimer;
     guint resizetimer;
+    guint redraw_idle_id;
+    guint ruler_redraw_idle_id;
+    int destroying;
+    int active_jobs;
+    uintptr_t cond;
     wavedata_t *wave;
 
     waveform_colors_t colors;
@@ -220,8 +225,8 @@ on_config_changed (void *widget)
     }
 
     waveform_set_refresh_interval (w, CONFIG_REFRESH_INTERVAL);
-    g_idle_add (waveform_redraw_cb, w);
-    g_idle_add (ruler_redraw_cb, w);
+    waveform_schedule_redraw (w);
+    waveform_schedule_ruler_redraw (w);
     return 0;
 }
 
@@ -312,11 +317,37 @@ waveform_draw_cairo_rectangle (cairo_t *cr, color_t *clr, waveform_rect_t *rect)
     cairo_fill (cr);
 }
 
+static void
+waveform_schedule_redraw (waveform_t *w)
+{
+    deadbeef->mutex_lock (w->mutex);
+    if (!w->destroying && !w->redraw_idle_id) {
+        w->redraw_idle_id = g_idle_add (waveform_redraw_cb, w);
+    }
+    deadbeef->mutex_unlock (w->mutex);
+}
+
+static void
+waveform_schedule_ruler_redraw (waveform_t *w)
+{
+    deadbeef->mutex_lock (w->mutex);
+    if (!w->destroying && !w->ruler_redraw_idle_id) {
+        w->ruler_redraw_idle_id = g_idle_add (ruler_redraw_cb, w);
+    }
+    deadbeef->mutex_unlock (w->mutex);
+}
+
 static gboolean
 ruler_redraw_cb (void *user_data)
 {
     waveform_t *w = user_data;
-    gtk_widget_queue_draw (w->ruler);
+    deadbeef->mutex_lock (w->mutex);
+    w->ruler_redraw_idle_id = 0;
+    int destroying = w->destroying;
+    deadbeef->mutex_unlock (w->mutex);
+    if (!destroying) {
+        gtk_widget_queue_draw (w->ruler);
+    }
     return FALSE;
 }
 
@@ -358,6 +389,13 @@ static gboolean
 waveform_redraw_cb (void *user_data)
 {
     waveform_t *w = user_data;
+    deadbeef->mutex_lock (w->mutex);
+    w->redraw_idle_id = 0;
+    int destroying = w->destroying;
+    deadbeef->mutex_unlock (w->mutex);
+    if (destroying) {
+        return FALSE;
+    }
     if (w->resizetimer) {
         g_source_remove (w->resizetimer);
         w->resizetimer = 0;
@@ -720,6 +758,12 @@ waveform_generate_wavedata (gpointer user_data, DB_playItem_t *it, const char *u
             int counter = 0;
             const long buffer_len = samples_per_buf * samplesize;
             while (!eof) {
+                deadbeef->mutex_lock (w->mutex);
+                int destroying = w->destroying;
+                deadbeef->mutex_unlock (w->mutex);
+                if (destroying) {
+                    break;
+                }
                 int sz = dec->read (fileinfo, (char *)buffer, (int)buffer_len);
                 if (sz <= 0) {
                     break;
@@ -781,7 +825,7 @@ waveform_generate_wavedata (gpointer user_data, DB_playItem_t *it, const char *u
                             memset (w->wave->data, 0, sizeof (short) * w->max_buffer_len);
                             memcpy (w->wave->data, wavedata->data, (size_t)counter * sizeof (short));
                             deadbeef->mutex_unlock (w->mutex);
-                            g_idle_add (waveform_redraw_cb, w);
+                            waveform_schedule_redraw (w);
                         }
                         deadbeef->pl_item_unref (playing);
                     }
@@ -904,7 +948,7 @@ waveform_get_wavedata (gpointer user_data)
     waveform_t *w = user_data;
     DB_playItem_t *it = deadbeef->streamer_get_playing_track ();
     if (!it) {
-        return;
+        goto done;
     }
 
     deadbeef->pl_lock ();
@@ -913,18 +957,18 @@ waveform_get_wavedata (gpointer user_data)
     deadbeef->pl_unlock ();
     if (!uri) {
         deadbeef->pl_item_unref (it);
-        return;
+        goto done;
     }
     if (!waveform_valid_track (it, uri)) {
         free (uri);
         deadbeef->pl_item_unref (it);
-        return;
+        goto done;
     }
 
     deadbeef->background_job_increment ();
     if (CONFIG_CACHE_ENABLED && waveform_is_cached (it, uri)) {
         waveform_get_from_cache (w, it, uri);
-        g_idle_add (waveform_redraw_cb, w);
+        waveform_schedule_redraw (w);
     }
     else if (queue_add (uri)) {
         wavedata_t *wavedata = malloc (sizeof (wavedata_t));
@@ -941,11 +985,13 @@ waveform_get_wavedata (gpointer user_data)
         DB_playItem_t *playing = deadbeef->streamer_get_playing_track ();
         if (playing && it && it == playing) {
             deadbeef->mutex_lock (w->mutex);
-            memcpy (w->wave->data, wavedata->data, wavedata->data_len * sizeof (short));
-            w->wave->data_len = wavedata->data_len;
-            w->wave->channels = wavedata->channels;
+            if (!w->destroying) {
+                memcpy (w->wave->data, wavedata->data, wavedata->data_len * sizeof (short));
+                w->wave->data_len = wavedata->data_len;
+                w->wave->channels = wavedata->channels;
+            }
             deadbeef->mutex_unlock (w->mutex);
-            g_idle_add (waveform_redraw_cb, w);
+            waveform_schedule_redraw (w);
 
         }
         if (playing) {
@@ -971,6 +1017,39 @@ waveform_get_wavedata (gpointer user_data)
 
     deadbeef->pl_item_unref (it);
     deadbeef->background_job_decrement ();
+
+done:
+    deadbeef->mutex_lock (w->mutex);
+    w->active_jobs--;
+    if (w->destroying && w->active_jobs == 0) {
+        deadbeef->cond_signal (w->cond);
+    }
+    deadbeef->mutex_unlock (w->mutex);
+}
+
+static void
+waveform_start_wavedata_thread (waveform_t *w)
+{
+    deadbeef->mutex_lock (w->mutex);
+    if (w->destroying) {
+        deadbeef->mutex_unlock (w->mutex);
+        return;
+    }
+    w->active_jobs++;
+    deadbeef->mutex_unlock (w->mutex);
+
+    intptr_t tid = deadbeef->thread_start_low_priority (waveform_get_wavedata, w);
+    if (tid) {
+        deadbeef->thread_detach (tid);
+    }
+    else {
+        deadbeef->mutex_lock (w->mutex);
+        w->active_jobs--;
+        if (w->destroying && w->active_jobs == 0) {
+            deadbeef->cond_signal (w->cond);
+        }
+        deadbeef->mutex_unlock (w->mutex);
+    }
 }
 
 static gboolean
@@ -1193,12 +1272,9 @@ waveform_message (ddb_gtkui_widget_t *widget, uint32_t id, uintptr_t ctx, uint32
     case DB_EV_SONGSTARTED:
         playback_status = PLAYING;
         waveform_set_refresh_interval (w, CONFIG_REFRESH_INTERVAL);
-        g_idle_add (waveform_redraw_cb, w);
-        g_idle_add (ruler_redraw_cb, w);
-        tid = deadbeef->thread_start_low_priority (waveform_get_wavedata, w);
-        if (tid) {
-            deadbeef->thread_detach (tid);
-        }
+        waveform_schedule_redraw (w);
+        waveform_schedule_ruler_redraw (w);
+        waveform_start_wavedata_thread (w);
         break;
     case DB_EV_STOP:
         playback_status = STOPPED;
@@ -1207,8 +1283,8 @@ waveform_message (ddb_gtkui_widget_t *widget, uint32_t id, uintptr_t ctx, uint32
         w->wave->data_len = 0;
         w->wave->channels = 0;
         deadbeef->mutex_unlock (w->mutex);
-        g_idle_add (waveform_redraw_cb, w);
-        g_idle_add (ruler_redraw_cb, w);
+        waveform_schedule_redraw (w);
+        waveform_schedule_ruler_redraw (w);
         break;
     case DB_EV_CONFIGCHANGED:
         on_config_changed (w);
@@ -1230,6 +1306,18 @@ waveform_destroy (ddb_gtkui_widget_t *widget)
 {
     waveform_t *w = (waveform_t *)widget;
     deadbeef->mutex_lock (w->mutex);
+    w->destroying = 1;
+    while (w->active_jobs > 0) {
+        deadbeef->cond_wait (w->cond, w->mutex);
+    }
+    if (w->redraw_idle_id) {
+        g_source_remove (w->redraw_idle_id);
+        w->redraw_idle_id = 0;
+    }
+    if (w->ruler_redraw_idle_id) {
+        g_source_remove (w->ruler_redraw_idle_id);
+        w->ruler_redraw_idle_id = 0;
+    }
     waveform_db_close ();
     if (w->drawtimer) {
         g_source_remove (w->drawtimer);
@@ -1247,19 +1335,23 @@ waveform_destroy (ddb_gtkui_widget_t *widget)
         cairo_surface_destroy (w->surf_shaded);
         w->surf_shaded = NULL;
     }
-    if (w->wave->data) {
-        free (w->wave->data);
-        w->wave->data = NULL;
-    }
-    if (w->wave->fname) {
-        free (w->wave->fname);
-        w->wave->fname = NULL;
-    }
     if (w->wave) {
+        if (w->wave->data) {
+            free (w->wave->data);
+            w->wave->data = NULL;
+        }
+        if (w->wave->fname) {
+            free (w->wave->fname);
+            w->wave->fname = NULL;
+        }
         free (w->wave);
         w->wave = NULL;
     }
     deadbeef->mutex_unlock (w->mutex);
+    if (w->cond) {
+        deadbeef->cond_free (w->cond);
+        w->cond = 0;
+    }
     if (w->mutex) {
         deadbeef->mutex_free (w->mutex);
         w->mutex = 0;
@@ -1309,10 +1401,7 @@ waveform_init (ddb_gtkui_widget_t *w)
     DB_playItem_t *it = deadbeef->streamer_get_playing_track ();
     if (it) {
         playback_status = PLAYING;
-        intptr_t tid = deadbeef->thread_start_low_priority (waveform_get_wavedata, w);
-        if (tid) {
-            deadbeef->thread_detach (tid);
-        }
+        waveform_start_wavedata_thread (wf);
         deadbeef->pl_item_unref (it);
     }
     wf->resizetimer = 0;
@@ -1342,6 +1431,7 @@ waveform_create (void)
     gtk_menu_attach_to_widget (GTK_MENU (w->popup), w->base.widget, NULL);
     w->popup_item = gtk_menu_item_new_with_mnemonic ("Configure");
     w->mutex = deadbeef->mutex_create ();
+    w->cond = deadbeef->cond_create ();
     gtk_widget_set_size_request (w->base.widget, 300, 96);
     gtk_widget_set_size_request (w->ruler, -1, 20);
     gtk_widget_set_size_request (w->drawarea, -1, -1);
