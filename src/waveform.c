@@ -34,7 +34,11 @@
 #include <fcntl.h>
 #include <gtk/gtk.h>
 #include <deadbeef/deadbeef.h>
+#if defined(__has_include) && __has_include(<deadbeef/gtkui_api.h>)
 #include <deadbeef/gtkui_api.h>
+#else
+#include <gtkui_api.h>
+#endif
 
 #include "support.h"
 #include "cache.h"
@@ -687,7 +691,6 @@ waveform_generate_wavedata (gpointer user_data, DB_playItem_t *it, const char *u
                 .samplerate = fileinfo->fmt.samplerate,
                 .channelmask = fileinfo->fmt.channelmask,
                 .is_float = 1,
-                .is_bigendian = 0
             };
 
             int update_counter = 0;
@@ -1369,7 +1372,7 @@ waveform_disconnect (void)
 }
 
 static int
-waveform_action_lookup (DB_plugin_action_t *action, int ctx)
+waveform_action_lookup (DB_plugin_action_t *action, ddb_action_context_t ctx)
 {
     DB_playItem_t *it = NULL;
     deadbeef->pl_lock ();
@@ -1491,11 +1494,23 @@ ddb_misc_waveform_GTK2_load (DB_functions_t *ddb)
     deadbeef = ddb;
     return &plugin.plugin;
 }
+
+DB_plugin_t *
+ddb_waveform_seekbar_gtk2_load (DB_functions_t *ddb)
+{
+    return ddb_misc_waveform_GTK2_load (ddb);
+}
 #else
 DB_plugin_t *
 ddb_misc_waveform_GTK3_load (DB_functions_t *ddb)
 {
     deadbeef = ddb;
     return &plugin.plugin;
+}
+
+DB_plugin_t *
+ddb_waveform_seekbar_gtk3_load (DB_functions_t *ddb)
+{
+    return ddb_misc_waveform_GTK3_load (ddb);
 }
 #endif
