@@ -336,6 +336,9 @@ waveform_draw_cb (void *user_data)
     const int height = a.height;
     const float dur = deadbeef->pl_get_item_duration (trk);
     deadbeef->pl_item_unref (trk);
+    if (dur <= 0.f || width <= 0 || height <= 0) {
+        return TRUE;
+    }
 
     const float pos = (deadbeef->streamer_get_playpos () * width)/ dur;
     if (pos < w->pos_last) {
@@ -395,6 +398,9 @@ waveform_draw_seeking_cursor (waveform_t *w, cairo_t *cr, float duration, wavefo
     if (w->seekbar_move_x != w->seekbar_move_x_clicked || w->seekbar_move_x_clicked == -1) {
         w->seekbar_move_x_clicked = -1;
 
+        if (rect->width <= 0) {
+            return;
+        }
         const float cur_time = CLAMP (w->seekbar_move_x * duration / rect->width, 0, duration);
         const int hr = cur_time / 3600;
         const int mn = (cur_time - hr * 3600)/60;
@@ -456,7 +462,6 @@ waveform_seekbar_draw (gpointer user_data, cairo_t *cr, waveform_rect_t *rect)
     const double height = rect->height;
 
     const float dur = deadbeef->pl_get_item_duration (trk);
-    const float pos = (deadbeef->streamer_get_playpos () * width)/ dur + left;
     int cursor_width = CONFIG_CURSOR_WIDTH;
 
     deadbeef->pl_lock ();
@@ -472,8 +477,9 @@ waveform_seekbar_draw (gpointer user_data, cairo_t *cr, waveform_rect_t *rect)
         waveform_draw_cairo_rectangle (cr, &w->colors.bg, rect);
         waveform_draw_text (cr, &w->colors, "Streaming...", width/2,height/2);
     }
-    else {
-        if (height != w->height || width != w->width) {
+    else if (dur > 0.f && width > 0 && height > 0) {
+        const float pos = (deadbeef->streamer_get_playpos () * width)/ dur + left;
+        if (w->width > 0 && w->height > 0 && (height != w->height || width != w->width)) {
             cairo_save (cr);
             cairo_translate (cr, 0, 0);
             cairo_scale (cr, width/w->width, height/w->height);
@@ -604,6 +610,9 @@ waveform_scale (void *user_data, cairo_t *cr, waveform_rect_t *rect)
 {
     waveform_t *w = user_data;
 
+    if (!w->surf || w->width <= 0 || w->height <= 0 || rect->width <= 0 || rect->height <= 0) {
+        return;
+    }
     if (rect->height != w->height || rect->width != w->width) {
         cairo_save (cr);
         cairo_translate (cr, rect->x, rect->y);
@@ -1160,8 +1169,10 @@ waveform_button_release_event (GtkWidget *widget, GdkEventButton *event, gpointe
         if (trk) {
             GtkAllocation a;
             gtk_widget_get_allocation (w->drawarea, &a);
-            const float time = MAX (0, (event->x - a.x) * deadbeef->pl_get_item_duration (trk) / (a.width) * 1000.f);
-            deadbeef->sendmessage (DB_EV_SEEK, 0, time, 0);
+            if (a.width > 0) {
+                const float time = MAX (0, (event->x - a.x) * deadbeef->pl_get_item_duration (trk) / (a.width) * 1000.f);
+                deadbeef->sendmessage (DB_EV_SEEK, 0, time, 0);
+            }
             deadbeef->pl_item_unref (trk);
         }
         gtk_widget_queue_draw (widget);
