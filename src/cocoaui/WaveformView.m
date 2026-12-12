@@ -28,8 +28,6 @@ measureNSStringWidth (const char *text, void *ctx)
 
     BOOL _seekbarMoving;
     CGFloat _seekbarMoveX;
-    CGFloat _seekbarMoveXClicked;
-    BOOL _hasDragged;
 }
 
 @property (nonatomic, strong, nullable) NSTimer *resizeTimer;
@@ -474,35 +472,49 @@ drawChannelSpikes (CGContextRef ctx,
     CGContextSetRGBFillColor (ctx, _colors.pb.r, _colors.pb.g, _colors.pb.b, _colors.pb.a);
     CGContextFillRect (ctx, CGRectMake (seekPos - cursorW, rect.origin.y, cursorW, rect.size.height));
 
-    if (_hasDragged && rect.size.width > 0 && duration > 0.f) {
+    if (rect.size.width > 0 && duration > 0.f) {
         float curTime = fminf (fmaxf ((float)((seekPos - rect.origin.x) * duration / rect.size.width), 0.f), duration);
-        int hr = (int)(curTime / 3600.f);
-        int mn = (int)((curTime - hr * 3600) / 60.f);
-        int sc = (int)(curTime - hr * 3600 - mn * 60);
+        int totalSec = (int)roundf (curTime);
+        int hr = totalSec / 3600;
+        int mn = (totalSec % 3600) / 60;
+        int sc = totalSec % 60;
         NSString *timeStr = [NSString stringWithFormat:@"%02d:%02d:%02d", hr, mn, sc];
 
-        NSFont *monoFont = [NSFont monospacedDigitSystemFontOfSize:CONFIG_FONT_SIZE weight:NSFontWeightRegular];
-        NSColor *fontColor = [NSColor colorWithSRGBRed:_colors.font_pb.r
-                                                 green:_colors.font_pb.g
-                                                  blue:_colors.font_pb.b
-                                                 alpha:_colors.font_pb.a];
+        NSFont *font = [NSFont monospacedDigitSystemFontOfSize:20.0 weight:NSFontWeightBold];
+        NSColor *textColor = [NSColor.whiteColor shadowWithLevel:0.1];
+        NSColor *bgColor = [[NSColor.windowBackgroundColor shadowWithLevel:0.7] colorWithAlphaComponent:0.5];
         NSDictionary *attrs = @{
-            NSFontAttributeName: monoFont,
-            NSForegroundColorAttributeName: fontColor,
+            NSFontAttributeName: font,
+            NSForegroundColorAttributeName: textColor,
         };
         NSSize textSize = [timeStr sizeWithAttributes:attrs];
-        CGFloat pad = 5.0;
-        CGFloat recW = ceil (textSize.width) + 2.0 * pad;
-        CGFloat recH = ceil (textSize.height) + 2.0 * pad;
-        CGFloat recX = ceil (seekPos - recW);
+        CGFloat pillW = MAX (120.0, ceil (textSize.width) + 16.0);
+        CGFloat pillH = MAX (26.0, ceil (textSize.height) + 4.0);
+        if (pillW > rect.size.width) {
+            pillW = rect.size.width;
+        }
+        if (pillH > rect.size.height) {
+            pillH = rect.size.height;
+        }
+
+        CGFloat recX = floor (seekPos - pillW / 2.0);
         if (recX < rect.origin.x) {
             recX = rect.origin.x;
         }
-        CGFloat recY = rect.origin.y + (rect.size.height - recH) / 2.0;
+        if (recX + pillW > NSMaxX (rect)) {
+            recX = NSMaxX (rect) - pillW;
+        }
+        CGFloat recY = floor (rect.origin.y + (rect.size.height - pillH) / 2.0);
 
-        CGContextSetRGBFillColor (ctx, _colors.pb.r, _colors.pb.g, _colors.pb.b, 1.0);
-        CGContextFillRect (ctx, CGRectMake (recX, recY, recW, recH));
-        [timeStr drawAtPoint:NSMakePoint (recX + pad, recY + pad) withAttributes:attrs];
+        CGContextSaveGState (ctx);
+        [bgColor setFill];
+        [[NSBezierPath bezierPathWithRoundedRect:NSMakeRect (recX, recY, pillW, pillH)
+                                         xRadius:4.0
+                                         yRadius:4.0] fill];
+        NSPoint textPt = NSMakePoint (recX + (pillW - textSize.width) / 2.0,
+                                      recY + (pillH - textSize.height) / 2.0);
+        [timeStr drawAtPoint:textPt withAttributes:attrs];
+        CGContextRestoreGState (ctx);
     }
 }
 
@@ -600,8 +612,6 @@ drawFlippedCGImage (CGContextRef ctx, CGImageRef img, CGRect rect)
     NSPoint pt = [self convertPoint:event.locationInWindow fromView:nil];
     _seekbarMoving = YES;
     _seekbarMoveX = pt.x;
-    _seekbarMoveXClicked = pt.x;
-    _hasDragged = NO;
     [self setNeedsDisplay:YES];
 }
 
@@ -617,9 +627,6 @@ drawFlippedCGImage (CGContextRef ctx, CGImageRef img, CGRect rect)
     else {
         _seekbarMoving = YES;
         _seekbarMoveX = pt.x;
-        if (fabs (_seekbarMoveX - _seekbarMoveXClicked) > 0.5) {
-            _hasDragged = YES;
-        }
     }
     [self setNeedsDisplay:YES];
 }
@@ -639,7 +646,6 @@ drawFlippedCGImage (CGContextRef ctx, CGImageRef img, CGRect rect)
         }
     }
     _seekbarMoving = NO;
-    _hasDragged = NO;
     [self setNeedsDisplay:YES];
 }
 
