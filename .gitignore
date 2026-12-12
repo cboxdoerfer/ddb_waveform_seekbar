@@ -23,3 +23,4 @@ tags
 *.so
 valgrind.out
 *.diff
+docs/plans/
