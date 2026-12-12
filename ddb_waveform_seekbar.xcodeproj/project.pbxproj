@@ -46,6 +46,17 @@
 		A300000D0000000000000001 /* ConfigTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B20000090000000000000001 /* ConfigTests.cpp */; };
 		A300000E0000000000000001 /* RulerScaleTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B200000A0000000000000001 /* RulerScaleTests.cpp */; };
 		A300000F0000000000000001 /* CoreTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B200000B0000000000000001 /* CoreTests.cpp */; };
+
+		A40000010000000000000001 /* cache.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000001 /* cache.c */; };
+		A40000020000000000000001 /* config.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000030000000000000001 /* config.c */; };
+		A40000030000000000000001 /* ruler_scale.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000150000000000000001 /* ruler_scale.c */; };
+		A40000040000000000000001 /* utils.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000F0000000000000001 /* utils.c */; };
+		A40000050000000000000001 /* waveform_core.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000170000000000000001 /* waveform_core.c */; };
+		A40000060000000000000001 /* waveform_render_data.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000130000000000000001 /* waveform_render_data.c */; };
+		A40000070000000000000001 /* WaveformConfigWindowController.m in Sources */ = {isa = PBXBuildFile; fileRef = B50000020000000000000001 /* WaveformConfigWindowController.m */; };
+		A40000080000000000000001 /* WaveformView.m in Sources */ = {isa = PBXBuildFile; fileRef = B50000040000000000000001 /* WaveformView.m */; };
+		A40000090000000000000001 /* WaveformWidget.m in Sources */ = {isa = PBXBuildFile; fileRef = B50000060000000000000001 /* WaveformWidget.m */; };
+		A400000A0000000000000001 /* WaveformPlugin.m in Sources */ = {isa = PBXBuildFile; fileRef = B50000070000000000000001 /* WaveformPlugin.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -91,6 +102,15 @@
 		B40000010000000000000001 /* ddb_waveform_seekbar_gtk2.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = ddb_waveform_seekbar_gtk2.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
 		B40000020000000000000001 /* ddb_waveform_seekbar_gtk3.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = ddb_waveform_seekbar_gtk3.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
 		B40000030000000000000001 /* Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B40000040000000000000001 /* ddb_waveform_seekbar_cocoa.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = ddb_waveform_seekbar_cocoa.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
+
+		B50000010000000000000001 /* WaveformConfigWindowController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WaveformConfigWindowController.h; sourceTree = "<group>"; };
+		B50000020000000000000001 /* WaveformConfigWindowController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WaveformConfigWindowController.m; sourceTree = "<group>"; };
+		B50000030000000000000001 /* WaveformView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WaveformView.h; sourceTree = "<group>"; };
+		B50000040000000000000001 /* WaveformView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WaveformView.m; sourceTree = "<group>"; };
+		B50000050000000000000001 /* WaveformWidget.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WaveformWidget.h; sourceTree = "<group>"; };
+		B50000060000000000000001 /* WaveformWidget.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WaveformWidget.m; sourceTree = "<group>"; };
+		B50000070000000000000001 /* WaveformPlugin.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WaveformPlugin.m; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -115,6 +135,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C10000040000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -132,6 +159,7 @@
 		D10000020000000000000001 /* src */ = {
 			isa = PBXGroup;
 			children = (
+				D10000090000000000000001 /* cocoaui */,
 				D10000080000000000000001 /* gtkui */,
 				B10000010000000000000001 /* cache.c */,
 				B10000020000000000000001 /* cache.h */,
@@ -164,6 +192,20 @@
 				B10000110000000000000001 /* waveform.c */,
 			);
 			path = gtkui;
+			sourceTree = "<group>";
+		};
+		D10000090000000000000001 /* cocoaui */ = {
+			isa = PBXGroup;
+			children = (
+				B50000010000000000000001 /* WaveformConfigWindowController.h */,
+				B50000020000000000000001 /* WaveformConfigWindowController.m */,
+				B50000030000000000000001 /* WaveformView.h */,
+				B50000040000000000000001 /* WaveformView.m */,
+				B50000050000000000000001 /* WaveformWidget.h */,
+				B50000060000000000000001 /* WaveformWidget.m */,
+				B50000070000000000000001 /* WaveformPlugin.m */,
+			);
+			path = cocoaui;
 			sourceTree = "<group>";
 		};
 		D10000030000000000000001 /* Tests */ = {
@@ -214,6 +256,7 @@
 			children = (
 				B40000010000000000000001 /* ddb_waveform_seekbar_gtk2.dylib */,
 				B40000020000000000000001 /* ddb_waveform_seekbar_gtk3.dylib */,
+				B40000040000000000000001 /* ddb_waveform_seekbar_cocoa.dylib */,
 				B40000030000000000000001 /* Tests.xctest */,
 			);
 			name = Products;
@@ -271,6 +314,22 @@
 			productReference = B40000030000000000000001 /* Tests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		E10000040000000000000001 /* ddb_waveform_seekbar_cocoa */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F10000050000000000000001 /* Build configuration list for PBXNativeTarget "ddb_waveform_seekbar_cocoa" */;
+			buildPhases = (
+				C20000040000000000000001 /* Sources */,
+				C10000040000000000000001 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ddb_waveform_seekbar_cocoa;
+			productName = ddb_waveform_seekbar_cocoa;
+			productReference = B40000040000000000000001 /* ddb_waveform_seekbar_cocoa.dylib */;
+			productType = "com.apple.product-type.library.dynamic";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -287,6 +346,9 @@
 						CreatedOnToolsVersion = 16.0;
 					};
 					E10000030000000000000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					E10000040000000000000001 = {
 						CreatedOnToolsVersion = 16.0;
 					};
 				};
@@ -306,6 +368,7 @@
 			targets = (
 				E10000010000000000000001 /* ddb_waveform_seekbar_gtk2 */,
 				E10000020000000000000001 /* ddb_waveform_seekbar_gtk3 */,
+				E10000040000000000000001 /* ddb_waveform_seekbar_cocoa */,
 				E10000030000000000000001 /* Tests */,
 			);
 		};
@@ -377,6 +440,23 @@
 				A300000D0000000000000001 /* ConfigTests.cpp in Sources */,
 				A300000E0000000000000001 /* RulerScaleTests.cpp in Sources */,
 				A300000F0000000000000001 /* CoreTests.cpp in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C20000040000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A40000010000000000000001 /* cache.c in Sources */,
+				A40000020000000000000001 /* config.c in Sources */,
+				A40000030000000000000001 /* ruler_scale.c in Sources */,
+				A40000040000000000000001 /* utils.c in Sources */,
+				A40000050000000000000001 /* waveform_core.c in Sources */,
+				A40000060000000000000001 /* waveform_render_data.c in Sources */,
+				A40000070000000000000001 /* WaveformConfigWindowController.m in Sources */,
+				A40000080000000000000001 /* WaveformView.m in Sources */,
+				A40000090000000000000001 /* WaveformWidget.m in Sources */,
+				A400000A0000000000000001 /* WaveformPlugin.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -617,6 +697,56 @@
 			};
 			name = Release;
 		};
+		F20000090000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				EXECUTABLE_PREFIX = "";
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/src",
+					"$(SRCROOT)/src/cocoaui",
+					"$(SRCROOT)/../deadbeef/include",
+					"$(SRCROOT)/../deadbeef/plugins/cocoaui",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				OTHER_LDFLAGS = (
+					"-framework",
+					Cocoa,
+					"-lsqlite3",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		F200000A0000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				EXECUTABLE_PREFIX = "";
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/src",
+					"$(SRCROOT)/src/cocoaui",
+					"$(SRCROOT)/../deadbeef/include",
+					"$(SRCROOT)/../deadbeef/plugins/cocoaui",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				OTHER_LDFLAGS = (
+					"-framework",
+					Cocoa,
+					"-lsqlite3",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -652,6 +782,15 @@
 			buildConfigurations = (
 				F20000070000000000000001 /* Debug */,
 				F20000080000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F10000050000000000000001 /* Build configuration list for PBXNativeTarget "ddb_waveform_seekbar_cocoa" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F20000090000000000000001 /* Debug */,
+				F200000A0000000000000001 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
