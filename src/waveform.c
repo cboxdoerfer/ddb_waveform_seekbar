@@ -1118,18 +1118,10 @@ waveform_set_refresh_interval (gpointer user_data, int interval)
 }
 
 static void
-ruler_expose_event (GtkWidget *widget, GdkEventExpose *event, gpointer user_data)
+ruler_draw_generic_event (waveform_t *w, cairo_t *cr)
 {
-    waveform_t *w = user_data;
     GtkAllocation a;
     gtk_widget_get_allocation (w->ruler, &a);
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-    cairo_t *cr = gdk_cairo_create (gtk_widget_get_window (w->ruler));
-#pragma GCC diagnostic pop
-    if (!cr) {
-        return;
-    }
 
     waveform_rect_t rect = {
         .x = 0.0,
@@ -1147,9 +1139,35 @@ ruler_expose_event (GtkWidget *widget, GdkEventExpose *event, gpointer user_data
     }
 
     waveform_render_ruler (cr, &w->colors, duration, &rect);
+}
+
+#if !GTK_CHECK_VERSION(3,0,0)
+static gboolean
+ruler_expose_event (GtkWidget *widget, GdkEventExpose *event, gpointer user_data)
+{
+    waveform_t *w = user_data;
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+    cairo_t *cr = gdk_cairo_create (gtk_widget_get_window (w->ruler));
+#pragma GCC diagnostic pop
+    if (!cr) {
+        return FALSE;
+    }
+
+    ruler_draw_generic_event (w, cr);
 
     cairo_destroy (cr);
+    return TRUE;
 }
+#else
+static gboolean
+ruler_draw_event (GtkWidget *widget, cairo_t *cr, gpointer user_data)
+{
+    waveform_t *w = user_data;
+    ruler_draw_generic_event (w, cr);
+    return TRUE;
+}
+#endif
 
 static void
 waveform_draw_generic_event (waveform_t *w, cairo_t *cr)
@@ -1212,7 +1230,7 @@ waveform_configure_event (GtkWidget *widget, GdkEvent *event, gpointer user_data
 }
 
 static gboolean
-waveform_motion_notify_event (GtkWidget *widget, GdkEventButton *event, gpointer user_data)
+waveform_motion_notify_event (GtkWidget *widget, GdkEventMotion *event, gpointer user_data)
 {
     waveform_t *w = user_data;
     GtkAllocation a;
@@ -1516,7 +1534,7 @@ waveform_create (void)
 #if !GTK_CHECK_VERSION(3,0,0)
     g_signal_connect_after ((gpointer) w->ruler, "expose_event", G_CALLBACK (ruler_expose_event), w);
 #else
-    g_signal_connect_after ((gpointer) w->ruler, "draw", G_CALLBACK (ruler_expose_event), w);
+    g_signal_connect_after ((gpointer) w->ruler, "draw", G_CALLBACK (ruler_draw_event), w);
 #endif
     g_signal_connect_after ((gpointer) w->drawarea, "configure_event", G_CALLBACK (waveform_configure_event), w);
     g_signal_connect_after ((gpointer) w->base.widget, "button_press_event", G_CALLBACK (waveform_button_press_event), w);
