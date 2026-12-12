@@ -392,53 +392,59 @@ waveform_draw_seeking_cursor (waveform_t *w, cairo_t *cr, float duration, wavefo
     };
     waveform_draw_cairo_rectangle (cr, &w->colors.pb, &cursor_rect);
 
-    if (w->seekbar_move_x != w->seekbar_move_x_clicked || w->seekbar_move_x_clicked == -1) {
-        w->seekbar_move_x_clicked = -1;
-
-        if (rect->width <= 0) {
-            return;
-        }
-        const float cur_time = CLAMP (w->seekbar_move_x * duration / rect->width, 0, duration);
-        const int hr = cur_time / 3600;
-        const int mn = (cur_time - hr * 3600)/60;
-        const int sc = cur_time - hr * 3600 - mn * 60;
-
-        char s[100] = "";
-        snprintf (s, sizeof (s), "%02d:%02d:%02d", hr, mn, sc);
-
-        cairo_set_source_rgba (cr, W_COLOR (&w->colors.pb));
-        cairo_set_font_size (cr, CONFIG_FONT_SIZE);
-        cairo_select_font_face (cr,
-                                "monospace",
-                                CAIRO_FONT_SLANT_NORMAL,
-                                CAIRO_FONT_WEIGHT_NORMAL);
-
-
-        cairo_text_extents_t text_size;
-        cairo_text_extents (cr, s, &text_size);
-
-        const double rec_padding = 5;
-        const double rec_padding_total = 2 * rec_padding;
-        const double rec_width = ceil (text_size.x_advance) + rec_padding_total;
-        const double rec_height = ceil (text_size.height) + rec_padding_total;
-        double rec_pos = ceil (seek_pos - rec_width);
-        double text_pos = rec_pos + rec_padding;
-
-        //uint8_t corners = CORNER_TOPLEFT | CORNER_BOTTOMLEFT;
-        uint8_t corners = CORNER_NONE;
-        if (seek_pos < rec_width) {
-            rec_pos = 0;
-            text_pos = rec_pos + rec_padding;
-            //corners = CORNER_TOPRIGHT | CORNER_BOTTOMRIGHT;
-        }
-
-
-        clearlooks_rounded_rectangle (cr, rec_pos, (rect->height - text_size.height - rec_padding_total)/2, rec_width, rec_height, 3, corners);
-        cairo_fill (cr);
-        cairo_move_to (cr, text_pos, (rect->height + text_size.height)/2);
-        cairo_set_source_rgba (cr, W_COLOR (&w->colors.font_pb));
-        cairo_show_text (cr, s);
+    if (rect->width <= 0 || duration <= 0.f) {
+        return;
     }
+
+    const float cur_time = CLAMP ((seek_pos - rect->x) * duration / rect->width, 0.f, duration);
+    const int total_sec = (int)(cur_time + 0.5f);
+    const int hr = total_sec / 3600;
+    const int mn = (total_sec % 3600) / 60;
+    const int sc = total_sec % 60;
+
+    char s[100] = "";
+    snprintf (s, sizeof (s), "%02d:%02d:%02d", hr, mn, sc);
+
+    cairo_save (cr);
+    cairo_set_font_size (cr, CONFIG_FONT_SIZE);
+    cairo_select_font_face (cr,
+                            "sans-serif",
+                            CAIRO_FONT_SLANT_NORMAL,
+                            CAIRO_FONT_WEIGHT_NORMAL);
+
+    cairo_text_extents_t text_size;
+    cairo_text_extents (cr, s, &text_size);
+
+    const double pad_x = 10.0;
+    const double pad_y = 4.0;
+    double rec_width = ceil (text_size.width) + 2.0 * pad_x;
+    double rec_height = ceil (text_size.height) + 2.0 * pad_y;
+    if (rec_width > rect->width) {
+        rec_width = rect->width;
+    }
+    if (rec_height > rect->height) {
+        rec_height = rect->height;
+    }
+
+    double rec_pos = floor (seek_pos - rec_width / 2.0);
+    if (rec_pos < rect->x) {
+        rec_pos = rect->x;
+    }
+    if (rec_pos + rec_width > rect->x + rect->width) {
+        rec_pos = rect->x + rect->width - rec_width;
+    }
+    double rec_y = floor (rect->y + (rect->height - rec_height) / 2.0);
+
+    cairo_set_source_rgba (cr, w->colors.pb.r, w->colors.pb.g, w->colors.pb.b, 0.8);
+    clearlooks_rounded_rectangle (cr, rec_pos, rec_y, rec_width, rec_height, 3, CORNER_ALL);
+    cairo_fill (cr);
+
+    double text_x = rec_pos + (rec_width - text_size.width) / 2.0 - text_size.x_bearing;
+    double text_y = rec_y + (rec_height - text_size.height) / 2.0 - text_size.y_bearing;
+    cairo_move_to (cr, text_x, text_y);
+    cairo_set_source_rgba (cr, W_COLOR (&w->colors.font_pb));
+    cairo_show_text (cr, s);
+    cairo_restore (cr);
 }
 
 static void
