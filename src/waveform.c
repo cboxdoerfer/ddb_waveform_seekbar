@@ -550,7 +550,9 @@ waveform_draw (void *user_data, int shaded)
     cairo_t *cr = cairo_create (surface);
     assert (cr != NULL);
 
+    deadbeef->mutex_lock (w->mutex);
     waveform_data_render_t *w_render_ctx = waveform_render_data_build (w->wave, width, CONFIG_MIX_TO_MONO);
+    deadbeef->mutex_unlock (w->mutex);
 
     // Draw background
     waveform_rect_t bg_rect = {
