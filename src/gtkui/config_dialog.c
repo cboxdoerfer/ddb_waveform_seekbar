@@ -248,11 +248,16 @@ on_button_config (GtkMenuItem *menuitem, gpointer user_data)
     gtk_dialog_add_action_widget (GTK_DIALOG (waveform_properties), okbutton1, GTK_RESPONSE_OK);
     gtk_widget_set_can_default (okbutton1, TRUE);
 
-    gtk_color_button_set_color (GTK_COLOR_BUTTON (background_color), &CONFIG_BG_COLOR);
-    gtk_color_button_set_color (GTK_COLOR_BUTTON (foreground_color), &CONFIG_FG_COLOR);
-    gtk_color_button_set_color (GTK_COLOR_BUTTON (progressbar_color), &CONFIG_PB_COLOR);
-    gtk_color_button_set_color (GTK_COLOR_BUTTON (ruler_color), &CONFIG_RLR_COLOR);
-    gtk_color_button_set_color (GTK_COLOR_BUTTON (foreground_rms_color), &CONFIG_FG_RMS_COLOR);
+    GdkColor bg_gdk = { 0, CONFIG_BG_COLOR.red, CONFIG_BG_COLOR.green, CONFIG_BG_COLOR.blue };
+    GdkColor fg_gdk = { 0, CONFIG_FG_COLOR.red, CONFIG_FG_COLOR.green, CONFIG_FG_COLOR.blue };
+    GdkColor pb_gdk = { 0, CONFIG_PB_COLOR.red, CONFIG_PB_COLOR.green, CONFIG_PB_COLOR.blue };
+    GdkColor rlr_gdk = { 0, CONFIG_RLR_COLOR.red, CONFIG_RLR_COLOR.green, CONFIG_RLR_COLOR.blue };
+    GdkColor rms_gdk = { 0, CONFIG_FG_RMS_COLOR.red, CONFIG_FG_RMS_COLOR.green, CONFIG_FG_RMS_COLOR.blue };
+    gtk_color_button_set_color (GTK_COLOR_BUTTON (background_color), &bg_gdk);
+    gtk_color_button_set_color (GTK_COLOR_BUTTON (foreground_color), &fg_gdk);
+    gtk_color_button_set_color (GTK_COLOR_BUTTON (progressbar_color), &pb_gdk);
+    gtk_color_button_set_color (GTK_COLOR_BUTTON (ruler_color), &rlr_gdk);
+    gtk_color_button_set_color (GTK_COLOR_BUTTON (foreground_rms_color), &rms_gdk);
     gtk_color_button_set_alpha (GTK_COLOR_BUTTON (background_color), CONFIG_BG_ALPHA);
     gtk_color_button_set_alpha (GTK_COLOR_BUTTON (foreground_color), CONFIG_FG_ALPHA);
     gtk_color_button_set_alpha (GTK_COLOR_BUTTON (progressbar_color), CONFIG_PB_ALPHA);
@@ -281,11 +286,16 @@ on_button_config (GtkMenuItem *menuitem, gpointer user_data)
     for (;;) {
         int response = gtk_dialog_run (GTK_DIALOG (waveform_properties));
         if (response == GTK_RESPONSE_OK || response == GTK_RESPONSE_APPLY) {
-            gtk_color_button_get_color (GTK_COLOR_BUTTON (background_color), &CONFIG_BG_COLOR);
-            gtk_color_button_get_color (GTK_COLOR_BUTTON (foreground_color), &CONFIG_FG_COLOR);
-            gtk_color_button_get_color (GTK_COLOR_BUTTON (progressbar_color), &CONFIG_PB_COLOR);
-            gtk_color_button_get_color (GTK_COLOR_BUTTON (ruler_color), &CONFIG_RLR_COLOR);
-            gtk_color_button_get_color (GTK_COLOR_BUTTON (foreground_rms_color), &CONFIG_FG_RMS_COLOR);
+            gtk_color_button_get_color (GTK_COLOR_BUTTON (background_color), &bg_gdk);
+            gtk_color_button_get_color (GTK_COLOR_BUTTON (foreground_color), &fg_gdk);
+            gtk_color_button_get_color (GTK_COLOR_BUTTON (progressbar_color), &pb_gdk);
+            gtk_color_button_get_color (GTK_COLOR_BUTTON (ruler_color), &rlr_gdk);
+            gtk_color_button_get_color (GTK_COLOR_BUTTON (foreground_rms_color), &rms_gdk);
+            CONFIG_BG_COLOR = (waveform_rgb16_t){ bg_gdk.red, bg_gdk.green, bg_gdk.blue };
+            CONFIG_FG_COLOR = (waveform_rgb16_t){ fg_gdk.red, fg_gdk.green, fg_gdk.blue };
+            CONFIG_PB_COLOR = (waveform_rgb16_t){ pb_gdk.red, pb_gdk.green, pb_gdk.blue };
+            CONFIG_RLR_COLOR = (waveform_rgb16_t){ rlr_gdk.red, rlr_gdk.green, rlr_gdk.blue };
+            CONFIG_FG_RMS_COLOR = (waveform_rgb16_t){ rms_gdk.red, rms_gdk.green, rms_gdk.blue };
             CONFIG_BG_ALPHA = gtk_color_button_get_alpha (GTK_COLOR_BUTTON (background_color));
             CONFIG_FG_ALPHA = gtk_color_button_get_alpha (GTK_COLOR_BUTTON (foreground_color));
             CONFIG_PB_ALPHA = gtk_color_button_get_alpha (GTK_COLOR_BUTTON (progressbar_color));

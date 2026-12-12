@@ -24,56 +24,50 @@
     Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 
-#include <sys/types.h>
-#include <sys/stat.h>
-#include <stdlib.h>
-#include <string.h>
-#include <assert.h>
-#include <math.h>
-#include <fcntl.h>
-#include <gtk/gtk.h>
+#include <stdbool.h>
+#include <stdint.h>
 
 #include <deadbeef/deadbeef.h>
 
 #include "config.h"
 #include "waveform.h"
 
-gboolean CONFIG_LOG_ENABLED = FALSE;
-gboolean CONFIG_MIX_TO_MONO = FALSE;
-gboolean CONFIG_CACHE_ENABLED = TRUE;
-gboolean CONFIG_SCROLL_ENABLED = TRUE;
-gboolean CONFIG_DISPLAY_RMS = TRUE;
-gboolean CONFIG_DISPLAY_RULER = FALSE;
-gboolean CONFIG_SHADE_WAVEFORM = FALSE;
-gboolean CONFIG_SOUNDCLOUD_STYLE = FALSE;
-GdkColor CONFIG_BG_COLOR;
-GdkColor CONFIG_FG_COLOR;
-GdkColor CONFIG_PB_COLOR;
-GdkColor CONFIG_RLR_COLOR;
-GdkColor CONFIG_FG_RMS_COLOR;
-guint16  CONFIG_BG_ALPHA;
-guint16  CONFIG_FG_ALPHA;
-guint16  CONFIG_PB_ALPHA;
-guint16  CONFIG_RLR_ALPHA;
-guint16  CONFIG_FG_RMS_ALPHA;
-gint     CONFIG_RENDER_METHOD = SPIKES;
-gint     CONFIG_FILL_WAVEFORM = 1;
-gint     CONFIG_BORDER_WIDTH = 1;
-gint     CONFIG_CURSOR_WIDTH = 3;
-gint     CONFIG_FONT_SIZE = 18;
-gint     CONFIG_MAX_FILE_LENGTH = 180;
-gint     CONFIG_NUM_SAMPLES = 2048;
-gint     CONFIG_REFRESH_INTERVAL = 33;
+bool             CONFIG_LOG_ENABLED = false;
+bool             CONFIG_MIX_TO_MONO = false;
+bool             CONFIG_CACHE_ENABLED = true;
+bool             CONFIG_SCROLL_ENABLED = true;
+bool             CONFIG_DISPLAY_RMS = true;
+bool             CONFIG_DISPLAY_RULER = false;
+bool             CONFIG_SHADE_WAVEFORM = false;
+bool             CONFIG_SOUNDCLOUD_STYLE = false;
+waveform_rgb16_t CONFIG_BG_COLOR;
+waveform_rgb16_t CONFIG_FG_COLOR;
+waveform_rgb16_t CONFIG_PB_COLOR;
+waveform_rgb16_t CONFIG_RLR_COLOR;
+waveform_rgb16_t CONFIG_FG_RMS_COLOR;
+uint16_t         CONFIG_BG_ALPHA;
+uint16_t         CONFIG_FG_ALPHA;
+uint16_t         CONFIG_PB_ALPHA;
+uint16_t         CONFIG_RLR_ALPHA;
+uint16_t         CONFIG_FG_RMS_ALPHA;
+int              CONFIG_RENDER_METHOD = SPIKES;
+int              CONFIG_FILL_WAVEFORM = 1;
+int              CONFIG_BORDER_WIDTH = 1;
+int              CONFIG_CURSOR_WIDTH = 3;
+int              CONFIG_FONT_SIZE = 18;
+int              CONFIG_MAX_FILE_LENGTH = 180;
+int              CONFIG_NUM_SAMPLES = 2048;
+int              CONFIG_REFRESH_INTERVAL = 33;
 
 void
 save_config (void)
 {
-    deadbeef->conf_set_int (CONFSTR_WF_LOG_ENABLED,         CONFIG_LOG_ENABLED);
-    deadbeef->conf_set_int (CONFSTR_WF_MIX_TO_MONO,         CONFIG_MIX_TO_MONO);
-    deadbeef->conf_set_int (CONFSTR_WF_DISPLAY_RMS,         CONFIG_DISPLAY_RMS);
-    deadbeef->conf_set_int (CONFSTR_WF_DISPLAY_RULER,       CONFIG_DISPLAY_RULER);
-    deadbeef->conf_set_int (CONFSTR_WF_SHADE_WAVEFORM,      CONFIG_SHADE_WAVEFORM);
-    deadbeef->conf_set_int (CONFSTR_WF_SOUNDCLOUD_STYLE,    CONFIG_SOUNDCLOUD_STYLE);
+    deadbeef->conf_set_int (CONFSTR_WF_LOG_ENABLED,         CONFIG_LOG_ENABLED ? 1 : 0);
+    deadbeef->conf_set_int (CONFSTR_WF_MIX_TO_MONO,         CONFIG_MIX_TO_MONO ? 1 : 0);
+    deadbeef->conf_set_int (CONFSTR_WF_DISPLAY_RMS,         CONFIG_DISPLAY_RMS ? 1 : 0);
+    deadbeef->conf_set_int (CONFSTR_WF_DISPLAY_RULER,       CONFIG_DISPLAY_RULER ? 1 : 0);
+    deadbeef->conf_set_int (CONFSTR_WF_SHADE_WAVEFORM,      CONFIG_SHADE_WAVEFORM ? 1 : 0);
+    deadbeef->conf_set_int (CONFSTR_WF_SOUNDCLOUD_STYLE,    CONFIG_SOUNDCLOUD_STYLE ? 1 : 0);
     deadbeef->conf_set_int (CONFSTR_WF_RENDER_METHOD,       CONFIG_RENDER_METHOD);
     deadbeef->conf_set_int (CONFSTR_WF_FILL_WAVEFORM,       CONFIG_FILL_WAVEFORM);
     deadbeef->conf_set_int (CONFSTR_WF_BORDER_WIDTH,        CONFIG_BORDER_WIDTH);
@@ -82,8 +76,8 @@ save_config (void)
     deadbeef->conf_set_int (CONFSTR_WF_MAX_FILE_LENGTH,     CONFIG_MAX_FILE_LENGTH);
     deadbeef->conf_set_int (CONFSTR_WF_REFRESH_INTERVAL,    CONFIG_REFRESH_INTERVAL);
     deadbeef->conf_set_int (CONFSTR_WF_NUM_SAMPLES,         CONFIG_NUM_SAMPLES);
-    deadbeef->conf_set_int (CONFSTR_WF_CACHE_ENABLED,       CONFIG_CACHE_ENABLED);
-    deadbeef->conf_set_int (CONFSTR_WF_SCROLL_ENABLED,      CONFIG_SCROLL_ENABLED);
+    deadbeef->conf_set_int (CONFSTR_WF_CACHE_ENABLED,       CONFIG_CACHE_ENABLED ? 1 : 0);
+    deadbeef->conf_set_int (CONFSTR_WF_SCROLL_ENABLED,      CONFIG_SCROLL_ENABLED ? 1 : 0);
     deadbeef->conf_set_int (CONFSTR_WF_BG_COLOR_R,          CONFIG_BG_COLOR.red);
     deadbeef->conf_set_int (CONFSTR_WF_BG_COLOR_G,          CONFIG_BG_COLOR.green);
     deadbeef->conf_set_int (CONFSTR_WF_BG_COLOR_B,          CONFIG_BG_COLOR.blue);
@@ -110,12 +104,12 @@ void
 load_config (void)
 {
     deadbeef->conf_lock ();
-    CONFIG_LOG_ENABLED = deadbeef->conf_get_int (CONFSTR_WF_LOG_ENABLED,             FALSE);
-    CONFIG_MIX_TO_MONO = deadbeef->conf_get_int (CONFSTR_WF_MIX_TO_MONO,             FALSE);
-    CONFIG_DISPLAY_RMS = deadbeef->conf_get_int (CONFSTR_WF_DISPLAY_RMS,              TRUE);
-    CONFIG_DISPLAY_RULER = deadbeef->conf_get_int (CONFSTR_WF_DISPLAY_RULER,         FALSE);
-    CONFIG_SHADE_WAVEFORM = deadbeef->conf_get_int (CONFSTR_WF_SHADE_WAVEFORM,       FALSE);
-    CONFIG_SOUNDCLOUD_STYLE = deadbeef->conf_get_int (CONFSTR_WF_SOUNDCLOUD_STYLE,   FALSE);
+    CONFIG_LOG_ENABLED = deadbeef->conf_get_int (CONFSTR_WF_LOG_ENABLED,             0) != 0;
+    CONFIG_MIX_TO_MONO = deadbeef->conf_get_int (CONFSTR_WF_MIX_TO_MONO,             0) != 0;
+    CONFIG_DISPLAY_RMS = deadbeef->conf_get_int (CONFSTR_WF_DISPLAY_RMS,             1) != 0;
+    CONFIG_DISPLAY_RULER = deadbeef->conf_get_int (CONFSTR_WF_DISPLAY_RULER,         0) != 0;
+    CONFIG_SHADE_WAVEFORM = deadbeef->conf_get_int (CONFSTR_WF_SHADE_WAVEFORM,       0) != 0;
+    CONFIG_SOUNDCLOUD_STYLE = deadbeef->conf_get_int (CONFSTR_WF_SOUNDCLOUD_STYLE,   0) != 0;
     CONFIG_RENDER_METHOD = deadbeef->conf_get_int (CONFSTR_WF_RENDER_METHOD,        SPIKES);
     CONFIG_FILL_WAVEFORM = deadbeef->conf_get_int (CONFSTR_WF_FILL_WAVEFORM,             1);
     CONFIG_BORDER_WIDTH = deadbeef->conf_get_int (CONFSTR_WF_BORDER_WIDTH,               1);
@@ -124,33 +118,33 @@ load_config (void)
     CONFIG_REFRESH_INTERVAL = deadbeef->conf_get_int (CONFSTR_WF_REFRESH_INTERVAL,      33);
     CONFIG_MAX_FILE_LENGTH = deadbeef->conf_get_int (CONFSTR_WF_MAX_FILE_LENGTH,       180);
     CONFIG_NUM_SAMPLES = deadbeef->conf_get_int (CONFSTR_WF_NUM_SAMPLES,              2048);
-    CONFIG_CACHE_ENABLED = deadbeef->conf_get_int (CONFSTR_WF_CACHE_ENABLED,          TRUE);
-    CONFIG_SCROLL_ENABLED = deadbeef->conf_get_int (CONFSTR_WF_SCROLL_ENABLED,        TRUE);
+    CONFIG_CACHE_ENABLED = deadbeef->conf_get_int (CONFSTR_WF_CACHE_ENABLED,         1) != 0;
+    CONFIG_SCROLL_ENABLED = deadbeef->conf_get_int (CONFSTR_WF_SCROLL_ENABLED,       1) != 0;
 
-    CONFIG_BG_COLOR.red = deadbeef->conf_get_int (CONFSTR_WF_BG_COLOR_R,             50000);
-    CONFIG_BG_COLOR.green = deadbeef->conf_get_int (CONFSTR_WF_BG_COLOR_G,           50000);
-    CONFIG_BG_COLOR.blue = deadbeef->conf_get_int (CONFSTR_WF_BG_COLOR_B,            50000);
-    CONFIG_BG_ALPHA = deadbeef->conf_get_int (CONFSTR_WF_BG_ALPHA,                   65535);
+    CONFIG_BG_COLOR.red = (uint16_t)deadbeef->conf_get_int (CONFSTR_WF_BG_COLOR_R,             50000);
+    CONFIG_BG_COLOR.green = (uint16_t)deadbeef->conf_get_int (CONFSTR_WF_BG_COLOR_G,           50000);
+    CONFIG_BG_COLOR.blue = (uint16_t)deadbeef->conf_get_int (CONFSTR_WF_BG_COLOR_B,            50000);
+    CONFIG_BG_ALPHA = (uint16_t)deadbeef->conf_get_int (CONFSTR_WF_BG_ALPHA,                   65535);
 
-    CONFIG_FG_COLOR.red = deadbeef->conf_get_int (CONFSTR_WF_FG_COLOR_R,             20000);
-    CONFIG_FG_COLOR.green = deadbeef->conf_get_int (CONFSTR_WF_FG_COLOR_G,           20000);
-    CONFIG_FG_COLOR.blue = deadbeef->conf_get_int (CONFSTR_WF_FG_COLOR_B,            20000);
-    CONFIG_FG_ALPHA = deadbeef->conf_get_int (CONFSTR_WF_FG_ALPHA,                   65535);
+    CONFIG_FG_COLOR.red = (uint16_t)deadbeef->conf_get_int (CONFSTR_WF_FG_COLOR_R,             20000);
+    CONFIG_FG_COLOR.green = (uint16_t)deadbeef->conf_get_int (CONFSTR_WF_FG_COLOR_G,           20000);
+    CONFIG_FG_COLOR.blue = (uint16_t)deadbeef->conf_get_int (CONFSTR_WF_FG_COLOR_B,            20000);
+    CONFIG_FG_ALPHA = (uint16_t)deadbeef->conf_get_int (CONFSTR_WF_FG_ALPHA,                   65535);
 
-    CONFIG_PB_COLOR.red = deadbeef->conf_get_int (CONFSTR_WF_PB_COLOR_R,                 0);
-    CONFIG_PB_COLOR.green = deadbeef->conf_get_int (CONFSTR_WF_PB_COLOR_G,           65535);
-    CONFIG_PB_COLOR.blue = deadbeef->conf_get_int (CONFSTR_WF_PB_COLOR_B,                0);
-    CONFIG_PB_ALPHA = deadbeef->conf_get_int (CONFSTR_WF_PB_ALPHA,                   20000);
+    CONFIG_PB_COLOR.red = (uint16_t)deadbeef->conf_get_int (CONFSTR_WF_PB_COLOR_R,                 0);
+    CONFIG_PB_COLOR.green = (uint16_t)deadbeef->conf_get_int (CONFSTR_WF_PB_COLOR_G,           65535);
+    CONFIG_PB_COLOR.blue = (uint16_t)deadbeef->conf_get_int (CONFSTR_WF_PB_COLOR_B,                0);
+    CONFIG_PB_ALPHA = (uint16_t)deadbeef->conf_get_int (CONFSTR_WF_PB_ALPHA,                   20000);
 
-    CONFIG_RLR_COLOR.red = deadbeef->conf_get_int (CONFSTR_WF_RLR_COLOR_R,               0);
-    CONFIG_RLR_COLOR.green = deadbeef->conf_get_int (CONFSTR_WF_RLR_COLOR_G,             0);
-    CONFIG_RLR_COLOR.blue = deadbeef->conf_get_int (CONFSTR_WF_RLR_COLOR_B,              0);
-    CONFIG_RLR_ALPHA = deadbeef->conf_get_int (CONFSTR_WF_RLR_ALPHA,                 65535);
+    CONFIG_RLR_COLOR.red = (uint16_t)deadbeef->conf_get_int (CONFSTR_WF_RLR_COLOR_R,               0);
+    CONFIG_RLR_COLOR.green = (uint16_t)deadbeef->conf_get_int (CONFSTR_WF_RLR_COLOR_G,             0);
+    CONFIG_RLR_COLOR.blue = (uint16_t)deadbeef->conf_get_int (CONFSTR_WF_RLR_COLOR_B,              0);
+    CONFIG_RLR_ALPHA = (uint16_t)deadbeef->conf_get_int (CONFSTR_WF_RLR_ALPHA,                 65535);
 
-    CONFIG_FG_RMS_COLOR.red = deadbeef->conf_get_int (CONFSTR_WF_FG_RMS_COLOR_R,      5000);
-    CONFIG_FG_RMS_COLOR.green = deadbeef->conf_get_int (CONFSTR_WF_FG_RMS_COLOR_G,    5000);
-    CONFIG_FG_RMS_COLOR.blue = deadbeef->conf_get_int (CONFSTR_WF_FG_RMS_COLOR_B,     5000);
-    CONFIG_FG_RMS_ALPHA = deadbeef->conf_get_int (CONFSTR_WF_FG_RMS_ALPHA,           65535);
+    CONFIG_FG_RMS_COLOR.red = (uint16_t)deadbeef->conf_get_int (CONFSTR_WF_FG_RMS_COLOR_R,      5000);
+    CONFIG_FG_RMS_COLOR.green = (uint16_t)deadbeef->conf_get_int (CONFSTR_WF_FG_RMS_COLOR_G,    5000);
+    CONFIG_FG_RMS_COLOR.blue = (uint16_t)deadbeef->conf_get_int (CONFSTR_WF_FG_RMS_COLOR_B,     5000);
+    CONFIG_FG_RMS_ALPHA = (uint16_t)deadbeef->conf_get_int (CONFSTR_WF_FG_RMS_ALPHA,           65535);
 
     deadbeef->conf_unlock ();
 }

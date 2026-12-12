@@ -16,6 +16,8 @@
 		A10000080000000000000001 /* utils.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000F0000000000000001 /* utils.c */; };
 		A10000090000000000000001 /* waveform.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000110000000000000001 /* waveform.c */; };
 		A100000A0000000000000001 /* waveform_render_data.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000130000000000000001 /* waveform_render_data.c */; };
+		A100000B0000000000000001 /* ruler_scale.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000150000000000000001 /* ruler_scale.c */; };
+		A100000C0000000000000001 /* waveform_core.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000170000000000000001 /* waveform_core.c */; };
 
 		A20000010000000000000001 /* cache.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000001 /* cache.c */; };
 		A20000020000000000000001 /* config.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000030000000000000001 /* config.c */; };
@@ -26,6 +28,8 @@
 		A20000080000000000000001 /* utils.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000F0000000000000001 /* utils.c */; };
 		A20000090000000000000001 /* waveform.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000110000000000000001 /* waveform.c */; };
 		A200000A0000000000000001 /* waveform_render_data.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000130000000000000001 /* waveform_render_data.c */; };
+		A200000B0000000000000001 /* ruler_scale.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000150000000000000001 /* ruler_scale.c */; };
+		A200000C0000000000000001 /* waveform_core.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000170000000000000001 /* waveform_core.c */; };
 
 		A30000010000000000000001 /* GTMGoogleTestRunner.mm in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000001 /* GTMGoogleTestRunner.mm */; };
 		A30000020000000000000001 /* gtest-all.cc in Sources */ = {isa = PBXBuildFile; fileRef = B20000020000000000000001 /* gtest-all.cc */; };
@@ -36,6 +40,12 @@
 		A30000070000000000000001 /* ddb_stub.c in Sources */ = {isa = PBXBuildFile; fileRef = B20000080000000000000001 /* ddb_stub.c */; };
 		A30000080000000000000001 /* utils.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000F0000000000000001 /* utils.c */; };
 		A30000090000000000000001 /* waveform_render_data.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000130000000000000001 /* waveform_render_data.c */; };
+		A300000A0000000000000001 /* config.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000030000000000000001 /* config.c */; };
+		A300000B0000000000000001 /* ruler_scale.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000150000000000000001 /* ruler_scale.c */; };
+		A300000C0000000000000001 /* waveform_core.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000170000000000000001 /* waveform_core.c */; };
+		A300000D0000000000000001 /* ConfigTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B20000090000000000000001 /* ConfigTests.cpp */; };
+		A300000E0000000000000001 /* RulerScaleTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B200000A0000000000000001 /* RulerScaleTests.cpp */; };
+		A300000F0000000000000001 /* CoreTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B200000B0000000000000001 /* CoreTests.cpp */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -57,6 +67,10 @@
 		B10000120000000000000001 /* waveform.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = waveform.h; sourceTree = "<group>"; };
 		B10000130000000000000001 /* waveform_render_data.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = waveform_render_data.c; sourceTree = "<group>"; };
 		B10000140000000000000001 /* waveform_render_data.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = waveform_render_data.h; sourceTree = "<group>"; };
+		B10000150000000000000001 /* ruler_scale.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = ruler_scale.c; sourceTree = "<group>"; };
+		B10000160000000000000001 /* ruler_scale.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ruler_scale.h; sourceTree = "<group>"; };
+		B10000170000000000000001 /* waveform_core.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = waveform_core.c; sourceTree = "<group>"; };
+		B10000180000000000000001 /* waveform_core.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = waveform_core.h; sourceTree = "<group>"; };
 
 		B20000010000000000000001 /* GTMGoogleTestRunner.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = GTMGoogleTestRunner.mm; sourceTree = "<group>"; };
 		B20000020000000000000001 /* gtest-all.cc */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = "gtest-all.cc"; path = "external/googletest/googletest/src/gtest-all.cc"; sourceTree = SOURCE_ROOT; };
@@ -66,6 +80,10 @@
 		B20000060000000000000001 /* UtilsTests.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = UtilsTests.cpp; sourceTree = "<group>"; };
 		B20000070000000000000001 /* RenderDataTests.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = RenderDataTests.cpp; sourceTree = "<group>"; };
 		B20000080000000000000001 /* ddb_stub.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = ddb_stub.c; sourceTree = "<group>"; };
+		B20000090000000000000001 /* ConfigTests.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ConfigTests.cpp; sourceTree = "<group>"; };
+		B200000A0000000000000001 /* RulerScaleTests.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = RulerScaleTests.cpp; sourceTree = "<group>"; };
+		B200000B0000000000000001 /* CoreTests.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CoreTests.cpp; sourceTree = "<group>"; };
+		B200000C0000000000000001 /* ddb_stub.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ddb_stub.h; sourceTree = "<group>"; };
 
 		B30000010000000000000001 /* gtk2.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = gtk2.xcconfig; sourceTree = "<group>"; };
 		B30000020000000000000001 /* gtk3.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = gtk3.xcconfig; sourceTree = "<group>"; };
@@ -124,6 +142,10 @@
 				B10000120000000000000001 /* waveform.h */,
 				B10000130000000000000001 /* waveform_render_data.c */,
 				B10000140000000000000001 /* waveform_render_data.h */,
+				B10000150000000000000001 /* ruler_scale.c */,
+				B10000160000000000000001 /* ruler_scale.h */,
+				B10000170000000000000001 /* waveform_core.c */,
+				B10000180000000000000001 /* waveform_core.h */,
 			);
 			path = src;
 			sourceTree = "<group>";
@@ -151,7 +173,11 @@
 				B20000030000000000000001 /* CacheTests.cpp */,
 				B20000060000000000000001 /* UtilsTests.cpp */,
 				B20000070000000000000001 /* RenderDataTests.cpp */,
+				B20000090000000000000001 /* ConfigTests.cpp */,
+				B200000A0000000000000001 /* RulerScaleTests.cpp */,
+				B200000B0000000000000001 /* CoreTests.cpp */,
 				B20000080000000000000001 /* ddb_stub.c */,
+				B200000C0000000000000001 /* ddb_stub.h */,
 				B20000040000000000000001 /* gtest-runner.cpp */,
 				B20000050000000000000001 /* Info.plist */,
 			);
@@ -309,6 +335,8 @@
 				A10000080000000000000001 /* utils.c in Sources */,
 				A10000090000000000000001 /* waveform.c in Sources */,
 				A100000A0000000000000001 /* waveform_render_data.c in Sources */,
+				A100000B0000000000000001 /* ruler_scale.c in Sources */,
+				A100000C0000000000000001 /* waveform_core.c in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -325,6 +353,8 @@
 				A20000080000000000000001 /* utils.c in Sources */,
 				A20000090000000000000001 /* waveform.c in Sources */,
 				A200000A0000000000000001 /* waveform_render_data.c in Sources */,
+				A200000B0000000000000001 /* ruler_scale.c in Sources */,
+				A200000C0000000000000001 /* waveform_core.c in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -341,6 +371,12 @@
 				A30000070000000000000001 /* ddb_stub.c in Sources */,
 				A30000080000000000000001 /* utils.c in Sources */,
 				A30000090000000000000001 /* waveform_render_data.c in Sources */,
+				A300000A0000000000000001 /* config.c in Sources */,
+				A300000B0000000000000001 /* ruler_scale.c in Sources */,
+				A300000C0000000000000001 /* waveform_core.c in Sources */,
+				A300000D0000000000000001 /* ConfigTests.cpp in Sources */,
+				A300000E0000000000000001 /* RulerScaleTests.cpp in Sources */,
+				A300000F0000000000000001 /* CoreTests.cpp in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

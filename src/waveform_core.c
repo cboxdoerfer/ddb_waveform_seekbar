@@ -1,0 +1,423 @@
+#include <errno.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/param.h>
+#include <sys/stat.h>
+
+#include "cache.h"
+#include "config.h"
+#include "waveform_core.h"
+
+const char waveform_settings_dlg[] =
+    "property \"Refresh interval (ms): \"           spinbtn[10,1000,1] "        CONFSTR_WF_REFRESH_INTERVAL    " 33 ;\n"
+    "property \"Border width: \"                    spinbtn[0,1,1] "            CONFSTR_WF_BORDER_WIDTH         " 1 ;\n"
+    "property \"Cursor width: \"                    spinbtn[0,3,1] "            CONFSTR_WF_CURSOR_WIDTH         " 3 ;\n"
+    "property \"Font size: \"                       spinbtn[8,20,1] "           CONFSTR_WF_FONT_SIZE           " 18 ;\n"
+    "property \"Ignore files longer than x minutes "
+                "(-1 scans every file): \"          spinbtn[-1,9999,1] "        CONFSTR_WF_MAX_FILE_LENGTH    " 180 ;\n"
+    "property \"Use cache \"                        checkbox "                  CONFSTR_WF_CACHE_ENABLED        " 1 ;\n"
+    "property \"Scroll wheel to seek \"             checkbox "                  CONFSTR_WF_SCROLL_ENABLED       " 1 ;\n"
+    "property \"Number of samples (per channel): \" spinbtn[2048,4096,2048] "   CONFSTR_WF_NUM_SAMPLES       " 2048 ;\n"
+;
+
+color_t
+waveform_color_contrast (const color_t *color)
+{
+    double a = 1.0 - (2.0 * color->r + 3.0 * color->g + color->b) / 6.0;
+    if (a < 0.5) {
+        a = 0.0;
+    }
+    else {
+        a = 1.0;
+    }
+
+    color_t color_cont = {
+        .r = a,
+        .g = a,
+        .b = a,
+        .a = 1.0,
+    };
+    return color_cont;
+}
+
+void
+waveform_colors_from_config (waveform_colors_t *colors, waveform_colors_t *colors_shaded)
+{
+    if (!colors || !colors_shaded) {
+        return;
+    }
+
+    colors->fg = (color_t) {
+        CONFIG_FG_COLOR.red / 65535.f,
+        CONFIG_FG_COLOR.green / 65535.f,
+        CONFIG_FG_COLOR.blue / 65535.f,
+        CONFIG_FG_ALPHA / 65535.f
+    };
+    colors->bg = (color_t) {
+        CONFIG_BG_COLOR.red / 65535.f,
+        CONFIG_BG_COLOR.green / 65535.f,
+        CONFIG_BG_COLOR.blue / 65535.f,
+        CONFIG_BG_ALPHA / 65535.f
+    };
+    colors->rms = (color_t) {
+        CONFIG_FG_RMS_COLOR.red / 65535.f,
+        CONFIG_FG_RMS_COLOR.green / 65535.f,
+        CONFIG_FG_RMS_COLOR.blue / 65535.f,
+        CONFIG_FG_RMS_ALPHA / 65535.f
+    };
+    colors->pb = (color_t) {
+        CONFIG_PB_COLOR.red / 65535.f,
+        CONFIG_PB_COLOR.green / 65535.f,
+        CONFIG_PB_COLOR.blue / 65535.f,
+        CONFIG_PB_ALPHA / 65535.f
+    };
+    colors->rlr = (color_t) {
+        CONFIG_RLR_COLOR.red / 65535.f,
+        CONFIG_RLR_COLOR.green / 65535.f,
+        CONFIG_RLR_COLOR.blue / 65535.f,
+        CONFIG_RLR_ALPHA / 65535.f
+    };
+
+    colors->font = waveform_color_contrast (&colors->bg);
+    colors->font_pb = waveform_color_contrast (&colors->pb);
+
+    colors_shaded->fg = colors->pb;
+    colors_shaded->bg = colors->bg;
+    colors_shaded->pb = colors->pb;
+    colors_shaded->pb.a = CONFIG_PB_ALPHA / 65535.f;
+    colors_shaded->rms = (color_t) {
+        0.8 * colors->pb.r,
+        0.8 * colors->pb.g,
+        0.8 * colors->pb.b,
+        1.0
+    };
+}
+
+static int
+waveform_mkdir_p (const char *dir, mode_t mode)
+{
+    if (!dir || !dir[0]) {
+        return -1;
+    }
+    char tmp[PATH_MAX];
+    int n = snprintf (tmp, sizeof (tmp), "%s", dir);
+    if (n < 0 || (size_t)n >= sizeof (tmp)) {
+        return -1;
+    }
+    if (tmp[n - 1] == '/') {
+        tmp[n - 1] = '\0';
+    }
+    for (char *p = tmp + 1; *p; p++) {
+        if (*p == '/') {
+            *p = '\0';
+            if (mkdir (tmp, mode) != 0 && errno != EEXIST) {
+                return -1;
+            }
+            *p = '/';
+        }
+    }
+    if (mkdir (tmp, mode) != 0 && errno != EEXIST) {
+        return -1;
+    }
+    return 0;
+}
+
+int
+waveform_make_cache_dir (char *path, size_t size)
+{
+    if (!path || size == 0) {
+        return -1;
+    }
+    const char *cache_dir = deadbeef->get_system_dir (DDB_SYS_DIR_CACHE);
+    if (!cache_dir || !cache_dir[0]) {
+        return -1;
+    }
+    int n = snprintf (path, size, "%s/waveform_seekbar", cache_dir);
+    if (n < 0 || (size_t)n >= size) {
+        return -1;
+    }
+    return waveform_mkdir_p (path, 0755);
+}
+
+char *
+waveform_format_uri (DB_playItem_t *it, const char *uri)
+{
+    if (!it || !uri) {
+        return NULL;
+    }
+    const size_t key_len = strlen (uri) + 16;
+    char *key = malloc (key_len);
+    if (!key) {
+        return NULL;
+    }
+    if (deadbeef->pl_get_item_flags (it) & DDB_IS_SUBTRACK) {
+        int subtrack = deadbeef->pl_find_meta_int (it, ":TRACKNUM", 0);
+        snprintf (key, key_len, "%d%s", subtrack, uri);
+    }
+    else {
+        snprintf (key, key_len, "%s", uri);
+    }
+    return key;
+}
+
+int
+waveform_valid_track (DB_playItem_t *it, const char *uri)
+{
+    if (!it || !uri) {
+        return 0;
+    }
+    if (!deadbeef->is_local_file (uri)) {
+        return 0;
+    }
+    if (deadbeef->pl_get_item_duration (it) / 60 >= CONFIG_MAX_FILE_LENGTH && CONFIG_MAX_FILE_LENGTH != -1) {
+        return 0;
+    }
+
+    deadbeef->pl_lock ();
+    const char *file_meta = deadbeef->pl_find_meta_raw (it, ":FILETYPE");
+    if (file_meta && strcmp (file_meta, "cdda") == 0) {
+        deadbeef->pl_unlock ();
+        return 0;
+    }
+    deadbeef->pl_unlock ();
+    return 1;
+}
+
+int
+waveform_is_cached (DB_playItem_t *it, const char *uri)
+{
+    char *key = waveform_format_uri (it, uri);
+    if (!key) {
+        return 0;
+    }
+    int result = waveform_db_cached (key);
+    free (key);
+    return result;
+}
+
+int
+waveform_delete (DB_playItem_t *it, const char *uri)
+{
+    char *key = waveform_format_uri (it, uri);
+    if (!key) {
+        return 0;
+    }
+    int result = waveform_db_delete (key);
+    free (key);
+    return result;
+}
+
+void
+waveform_db_cache_write (DB_playItem_t *it, const wavedata_t *wavedata)
+{
+    if (!it || !wavedata || !wavedata->fname || !wavedata->data) {
+        return;
+    }
+    char *key = waveform_format_uri (it, wavedata->fname);
+    if (!key) {
+        return;
+    }
+    waveform_db_write (key, wavedata->data, (int)(wavedata->data_len * sizeof (short)), wavedata->channels, 0);
+    free (key);
+}
+
+size_t
+waveform_db_cache_read (DB_playItem_t *it, const char *uri, short *dest, size_t max_buffer_len, int *channels)
+{
+    if (!it || !uri || !dest || max_buffer_len == 0 || !channels) {
+        return 0;
+    }
+    char *key = waveform_format_uri (it, uri);
+    if (!key) {
+        return 0;
+    }
+    int read_count = waveform_db_read (key, dest, (int)max_buffer_len, channels);
+    free (key);
+    return read_count > 0 ? (size_t)read_count : 0;
+}
+
+bool
+waveform_generate_wavedata (DB_playItem_t *it,
+                            wavedata_t *wavedata,
+                            size_t max_buffer_len,
+                            waveform_progress_cb progress_cb,
+                            waveform_cancel_cb cancel_cb,
+                            void *user_data)
+{
+    if (!it || !wavedata || !wavedata->data || max_buffer_len == 0) {
+        return false;
+    }
+
+    const double width = CONFIG_NUM_SAMPLES;
+    DB_fileinfo_t *fileinfo = NULL;
+    float *data = NULL;
+    float *buffer = NULL;
+
+    deadbeef->pl_lock ();
+    const char *dec_meta = deadbeef->pl_find_meta_raw (it, ":DECODER");
+    char decoder_id[100] = "";
+    DB_decoder_t *dec = NULL;
+    if (dec_meta) {
+        snprintf (decoder_id, sizeof (decoder_id), "%s", dec_meta);
+        DB_decoder_t **decoders = deadbeef->plug_get_decoder_list ();
+        for (int i = 0; decoders[i]; i++) {
+            if (!strcmp (decoders[i]->plugin.id, decoder_id)) {
+                dec = decoders[i];
+                break;
+            }
+        }
+    }
+    deadbeef->pl_unlock ();
+
+    wavedata->data_len = 0;
+    wavedata->channels = 0;
+
+    if (dec && dec->open) {
+        fileinfo = dec->open (0);
+        if (fileinfo && dec->init (fileinfo, DB_PLAYITEM (it)) != 0) {
+            deadbeef->pl_lock ();
+            fprintf (stderr, "waveform: failed to decode file %s\n", deadbeef->pl_find_meta (it, ":URI"));
+            deadbeef->pl_unlock ();
+            goto out;
+        }
+        if (fileinfo) {
+            const float duration = deadbeef->pl_get_item_duration (it);
+            if (duration <= 0) {
+                goto out;
+            }
+            const int num_updates = MAX (1, (int)(floorf (duration) / 30));
+            const int update_after_nsamples = (int)(width / num_updates);
+            const int bytes_per_sample = fileinfo->fmt.bps / 8;
+            const int samplesize = fileinfo->fmt.channels * bytes_per_sample;
+            if (samplesize <= 0 || fileinfo->fmt.channels <= 0 || fileinfo->fmt.samplerate <= 0) {
+                goto out;
+            }
+            const int nsamples_per_channel = (int)floorf (duration * (float)fileinfo->fmt.samplerate);
+            const int samples_per_buf = MAX (1, (int)ceilf ((float)nsamples_per_channel / (float)width));
+            const int max_samples_per_buf = 1 + samples_per_buf;
+            const int out_channels = MIN (fileinfo->fmt.channels, WAVEFORM_MAX_CHANNELS);
+
+            if (progress_cb) {
+                progress_cb (user_data, NULL, 0, out_channels, true);
+            }
+
+            const size_t data_floats = (size_t)max_samples_per_buf * (size_t)fileinfo->fmt.channels;
+            data = calloc (data_floats, sizeof (float));
+            if (!data) {
+                trace ("waveform: out of memory.\n");
+                goto out;
+            }
+
+            const size_t buffer_bytes = (size_t)max_samples_per_buf * (size_t)samplesize;
+            buffer = calloc (1, buffer_bytes);
+            if (!buffer) {
+                trace ("waveform: out of memory.\n");
+                goto out;
+            }
+
+            ddb_waveformat_t out_fmt = {
+                .bps = 32,
+                .channels = fileinfo->fmt.channels,
+                .samplerate = fileinfo->fmt.samplerate,
+                .channelmask = fileinfo->fmt.channelmask,
+                .is_float = 1,
+            };
+
+            int update_counter = 0;
+            int eof = 0;
+            int counter = 0;
+            const long buffer_len = (long)samples_per_buf * samplesize;
+            while (!eof) {
+                if (cancel_cb && cancel_cb (user_data)) {
+                    break;
+                }
+                int sz = dec->read (fileinfo, (char *)buffer, (int)buffer_len);
+                if (sz <= 0) {
+                    break;
+                }
+                if (sz != buffer_len) {
+                    eof = 1;
+                }
+
+                deadbeef->pcm_convert (&fileinfo->fmt, (char *)buffer, &out_fmt, (char *)data, sz);
+
+                int sample;
+                float min, max, rms;
+                int n_samples = sz / samplesize;
+                if (n_samples <= 0) {
+                    break;
+                }
+
+                for (int ch = 0; ch < out_channels; ch++) {
+                    if ((size_t)(counter + WAVEFORM_VALUES_PER_SAMPLE) > max_buffer_len) {
+                        eof = 1;
+                        break;
+                    }
+                    min = 1.0f;
+                    max = -1.0f;
+                    rms = 0.0f;
+                    for (sample = 0; sample < n_samples; sample++) {
+                        size_t idx = (size_t)sample * (size_t)fileinfo->fmt.channels + (size_t)ch;
+                        if (idx >= data_floats) {
+                            fprintf (stderr, "index error!\n");
+                            break;
+                        }
+                        const float sample_val = data[idx];
+                        max = MAX (max, sample_val);
+                        min = MIN (min, sample_val);
+                        rms += (sample_val * sample_val);
+                    }
+                    if (sample > 0) {
+                        rms /= sample;
+                        rms = sqrtf (rms);
+                    }
+                    else {
+                        max = 0.0f;
+                        min = 0.0f;
+                        rms = 0.0f;
+                    }
+                    wavedata->data[counter] = (short)(max * 1000);
+                    wavedata->data[counter + 1] = (short)(min * 1000);
+                    wavedata->data[counter + 2] = (short)(rms * 1000);
+                    counter += WAVEFORM_VALUES_PER_SAMPLE;
+                }
+
+                if (update_counter == update_after_nsamples) {
+                    if (progress_cb) {
+                        DB_playItem_t *playing = deadbeef->streamer_get_playing_track ();
+                        if (playing) {
+                            if (playing == it) {
+                                progress_cb (user_data, wavedata->data, (size_t)counter, out_channels, false);
+                            }
+                            deadbeef->pl_item_unref (playing);
+                        }
+                    }
+                    update_counter = 0;
+                }
+                update_counter++;
+            }
+
+            deadbeef->pl_lock ();
+            const char *meta_uri = deadbeef->pl_find_meta_raw (it, ":URI");
+            wavedata->fname = meta_uri ? strdup (meta_uri) : NULL;
+            deadbeef->pl_unlock ();
+            wavedata->data_len = (size_t)counter;
+            wavedata->channels = out_channels;
+        }
+    }
+
+out:
+    if (data) {
+        free (data);
+    }
+    if (buffer) {
+        free (buffer);
+    }
+    if (dec && fileinfo) {
+        dec->free (fileinfo);
+    }
+
+    return true;
+}

@@ -19,7 +19,7 @@ CFLAGS=-O2 -gdwarf $(INCLUDE) \
 
 LIBRARIES=-lsqlite3 -lpthread -lm
 
-TEST_C_SOURCES=src/cache.c src/utils.c src/waveform_render_data.c Tests/ddb_stub.c
+TEST_C_SOURCES=src/cache.c src/config.c src/ruler_scale.c src/utils.c src/waveform_core.c src/waveform_render_data.c Tests/ddb_stub.c
 TEST_C_OBJS:=$(addprefix $(BUILD)/,\
 	$(notdir $(patsubst %.c,%.o,$(TEST_C_SOURCES))) \
 )

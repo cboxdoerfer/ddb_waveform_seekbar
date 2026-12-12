@@ -1,0 +1,40 @@
+#include <gtest/gtest.h>
+
+extern "C" {
+#include "config.h"
+#include "waveform.h"
+#include "ddb_stub.h"
+}
+
+TEST(ConfigTest, LoadDefaultsAndSaveRoundTrip) {
+    ddb_stub_reset();
+    load_config();
+
+    EXPECT_FALSE(CONFIG_LOG_ENABLED);
+    EXPECT_FALSE(CONFIG_MIX_TO_MONO);
+    EXPECT_TRUE(CONFIG_CACHE_ENABLED);
+    EXPECT_TRUE(CONFIG_DISPLAY_RMS);
+    EXPECT_EQ(CONFIG_RENDER_METHOD, SPIKES);
+    EXPECT_EQ(CONFIG_NUM_SAMPLES, 2048);
+    EXPECT_EQ(CONFIG_BG_COLOR.red, 50000);
+    EXPECT_EQ(CONFIG_PB_ALPHA, 20000);
+
+    CONFIG_LOG_ENABLED = true;
+    CONFIG_RENDER_METHOD = BARS;
+    CONFIG_FG_COLOR = { 1234, 5678, 9012 };
+    CONFIG_FG_ALPHA = 43210;
+    save_config();
+
+    CONFIG_LOG_ENABLED = false;
+    CONFIG_RENDER_METHOD = SPIKES;
+    CONFIG_FG_COLOR = { 0, 0, 0 };
+    CONFIG_FG_ALPHA = 0;
+
+    load_config();
+    EXPECT_TRUE(CONFIG_LOG_ENABLED);
+    EXPECT_EQ(CONFIG_RENDER_METHOD, BARS);
+    EXPECT_EQ(CONFIG_FG_COLOR.red, 1234);
+    EXPECT_EQ(CONFIG_FG_COLOR.green, 5678);
+    EXPECT_EQ(CONFIG_FG_COLOR.blue, 9012);
+    EXPECT_EQ(CONFIG_FG_ALPHA, 43210);
+}
