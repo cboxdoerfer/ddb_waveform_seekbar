@@ -37,6 +37,79 @@
 #include "waveform.h"
 #include "config_dialog.h"
 
+typedef struct {
+    GtkWidget *background_color;
+    GtkWidget *foreground_color;
+    GtkWidget *foreground_rms_color;
+    GtkWidget *progressbar_color;
+    GtkWidget *ruler_color;
+    GtkWidget *downmix_to_mono;
+    GtkWidget *log_scale;
+    GtkWidget *display_rms;
+    GtkWidget *display_ruler;
+    GtkWidget *shade_waveform;
+    GtkWidget *soundcloud_style;
+    GtkWidget *fill_waveform;
+    GtkWidget *render_method_spikes;
+    GtkWidget *render_method_bars;
+} config_dialog_widgets_t;
+
+static void
+apply_config_from_widgets (config_dialog_widgets_t *w)
+{
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+    GdkColor bg_gdk, fg_gdk, pb_gdk, rlr_gdk, rms_gdk;
+    gtk_color_button_get_color (GTK_COLOR_BUTTON (w->background_color), &bg_gdk);
+    gtk_color_button_get_color (GTK_COLOR_BUTTON (w->foreground_color), &fg_gdk);
+    gtk_color_button_get_color (GTK_COLOR_BUTTON (w->progressbar_color), &pb_gdk);
+    gtk_color_button_get_color (GTK_COLOR_BUTTON (w->ruler_color), &rlr_gdk);
+    gtk_color_button_get_color (GTK_COLOR_BUTTON (w->foreground_rms_color), &rms_gdk);
+    CONFIG_BG_COLOR = (waveform_rgb16_t){ bg_gdk.red, bg_gdk.green, bg_gdk.blue };
+    CONFIG_FG_COLOR = (waveform_rgb16_t){ fg_gdk.red, fg_gdk.green, fg_gdk.blue };
+    CONFIG_PB_COLOR = (waveform_rgb16_t){ pb_gdk.red, pb_gdk.green, pb_gdk.blue };
+    CONFIG_RLR_COLOR = (waveform_rgb16_t){ rlr_gdk.red, rlr_gdk.green, rlr_gdk.blue };
+    CONFIG_FG_RMS_COLOR = (waveform_rgb16_t){ rms_gdk.red, rms_gdk.green, rms_gdk.blue };
+    CONFIG_BG_ALPHA = gtk_color_button_get_alpha (GTK_COLOR_BUTTON (w->background_color));
+    CONFIG_FG_ALPHA = gtk_color_button_get_alpha (GTK_COLOR_BUTTON (w->foreground_color));
+    CONFIG_PB_ALPHA = gtk_color_button_get_alpha (GTK_COLOR_BUTTON (w->progressbar_color));
+    CONFIG_RLR_ALPHA = gtk_color_button_get_alpha (GTK_COLOR_BUTTON (w->ruler_color));
+    CONFIG_FG_RMS_ALPHA = gtk_color_button_get_alpha (GTK_COLOR_BUTTON (w->foreground_rms_color));
+    CONFIG_MIX_TO_MONO = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (w->downmix_to_mono));
+    CONFIG_LOG_ENABLED = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (w->log_scale));
+    CONFIG_DISPLAY_RMS = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (w->display_rms));
+    CONFIG_DISPLAY_RULER = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (w->display_ruler));
+    CONFIG_SHADE_WAVEFORM = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (w->shade_waveform));
+    CONFIG_SOUNDCLOUD_STYLE = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (w->soundcloud_style));
+    CONFIG_FILL_WAVEFORM = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (w->fill_waveform));
+    gtk_widget_set_sensitive (w->display_rms, !CONFIG_SOUNDCLOUD_STYLE);
+    if (gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (w->render_method_spikes)) == TRUE) {
+        CONFIG_RENDER_METHOD = SPIKES;
+    }
+    else if (gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (w->render_method_bars)) == TRUE) {
+        CONFIG_RENDER_METHOD = BARS;
+    }
+    save_config ();
+    deadbeef->sendmessage (DB_EV_CONFIGCHANGED, 0, 0, 0);
+#pragma GCC diagnostic pop
+}
+
+static void
+on_color_set (GtkColorButton *widget, gpointer user_data)
+{
+    (void)widget;
+    apply_config_from_widgets ((config_dialog_widgets_t *)user_data);
+}
+
+static void
+on_toggle_changed (GtkToggleButton *widget, gpointer user_data)
+{
+    if (GTK_IS_RADIO_BUTTON (widget) && !gtk_toggle_button_get_active (widget)) {
+        return;
+    }
+    apply_config_from_widgets ((config_dialog_widgets_t *)user_data);
+}
+
 void
 on_button_config (GtkMenuItem *menuitem, gpointer user_data)
 {
@@ -73,9 +146,7 @@ on_button_config (GtkMenuItem *menuitem, gpointer user_data)
     GtkWidget *fill_waveform;
     GtkWidget *soundcloud_style;
     GtkWidget *dialog_action_area13;
-    GtkWidget *applybutton1;
-    GtkWidget *cancelbutton1;
-    GtkWidget *okbutton1;
+    GtkWidget *closebutton1;
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
     waveform_properties = gtk_dialog_new ();
@@ -233,20 +304,10 @@ on_button_config (GtkMenuItem *menuitem, gpointer user_data)
     gtk_widget_show (dialog_action_area13);
     gtk_button_box_set_layout (GTK_BUTTON_BOX (dialog_action_area13), GTK_BUTTONBOX_END);
 
-    applybutton1 = gtk_button_new_from_stock ("gtk-apply");
-    gtk_widget_show (applybutton1);
-    gtk_dialog_add_action_widget (GTK_DIALOG (waveform_properties), applybutton1, GTK_RESPONSE_APPLY);
-    gtk_widget_set_can_default (applybutton1, TRUE);
-
-    cancelbutton1 = gtk_button_new_from_stock ("gtk-cancel");
-    gtk_widget_show (cancelbutton1);
-    gtk_dialog_add_action_widget (GTK_DIALOG (waveform_properties), cancelbutton1, GTK_RESPONSE_CANCEL);
-    gtk_widget_set_can_default (cancelbutton1, TRUE);
-
-    okbutton1 = gtk_button_new_from_stock ("gtk-ok");
-    gtk_widget_show (okbutton1);
-    gtk_dialog_add_action_widget (GTK_DIALOG (waveform_properties), okbutton1, GTK_RESPONSE_OK);
-    gtk_widget_set_can_default (okbutton1, TRUE);
+    closebutton1 = gtk_button_new_from_stock ("gtk-close");
+    gtk_widget_show (closebutton1);
+    gtk_dialog_add_action_widget (GTK_DIALOG (waveform_properties), closebutton1, GTK_RESPONSE_CLOSE);
+    gtk_widget_set_can_default (closebutton1, TRUE);
 
     GdkColor bg_gdk = { 0, CONFIG_BG_COLOR.red, CONFIG_BG_COLOR.green, CONFIG_BG_COLOR.blue };
     GdkColor fg_gdk = { 0, CONFIG_FG_COLOR.red, CONFIG_FG_COLOR.green, CONFIG_FG_COLOR.blue };
@@ -283,46 +344,40 @@ on_button_config (GtkMenuItem *menuitem, gpointer user_data)
         break;
     }
 
-    for (;;) {
-        int response = gtk_dialog_run (GTK_DIALOG (waveform_properties));
-        if (response == GTK_RESPONSE_OK || response == GTK_RESPONSE_APPLY) {
-            gtk_color_button_get_color (GTK_COLOR_BUTTON (background_color), &bg_gdk);
-            gtk_color_button_get_color (GTK_COLOR_BUTTON (foreground_color), &fg_gdk);
-            gtk_color_button_get_color (GTK_COLOR_BUTTON (progressbar_color), &pb_gdk);
-            gtk_color_button_get_color (GTK_COLOR_BUTTON (ruler_color), &rlr_gdk);
-            gtk_color_button_get_color (GTK_COLOR_BUTTON (foreground_rms_color), &rms_gdk);
-            CONFIG_BG_COLOR = (waveform_rgb16_t){ bg_gdk.red, bg_gdk.green, bg_gdk.blue };
-            CONFIG_FG_COLOR = (waveform_rgb16_t){ fg_gdk.red, fg_gdk.green, fg_gdk.blue };
-            CONFIG_PB_COLOR = (waveform_rgb16_t){ pb_gdk.red, pb_gdk.green, pb_gdk.blue };
-            CONFIG_RLR_COLOR = (waveform_rgb16_t){ rlr_gdk.red, rlr_gdk.green, rlr_gdk.blue };
-            CONFIG_FG_RMS_COLOR = (waveform_rgb16_t){ rms_gdk.red, rms_gdk.green, rms_gdk.blue };
-            CONFIG_BG_ALPHA = gtk_color_button_get_alpha (GTK_COLOR_BUTTON (background_color));
-            CONFIG_FG_ALPHA = gtk_color_button_get_alpha (GTK_COLOR_BUTTON (foreground_color));
-            CONFIG_PB_ALPHA = gtk_color_button_get_alpha (GTK_COLOR_BUTTON (progressbar_color));
-            CONFIG_RLR_ALPHA = gtk_color_button_get_alpha (GTK_COLOR_BUTTON (ruler_color));
-            CONFIG_FG_RMS_ALPHA = gtk_color_button_get_alpha (GTK_COLOR_BUTTON (foreground_rms_color));
-            CONFIG_MIX_TO_MONO = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (downmix_to_mono));
-            CONFIG_LOG_ENABLED = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (log_scale));
-            CONFIG_DISPLAY_RMS = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (display_rms));
-            CONFIG_DISPLAY_RULER = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (display_ruler));
-            CONFIG_SHADE_WAVEFORM = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (shade_waveform));
-            CONFIG_SOUNDCLOUD_STYLE = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (soundcloud_style));
-            CONFIG_FILL_WAVEFORM = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (fill_waveform));
-            gtk_widget_set_sensitive (display_rms, !CONFIG_SOUNDCLOUD_STYLE);
-            if (gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (render_method_spikes)) == TRUE) {
-                CONFIG_RENDER_METHOD = SPIKES;
-            }
-            else if (gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (render_method_bars)) == TRUE) {
-                CONFIG_RENDER_METHOD = BARS;
-            }
-            save_config ();
-            deadbeef->sendmessage (DB_EV_CONFIGCHANGED, 0, 0, 0);
-        }
-        if (response == GTK_RESPONSE_APPLY) {
-            continue;
-        }
-        break;
-    }
+    config_dialog_widgets_t widgets = {
+        .background_color = background_color,
+        .foreground_color = foreground_color,
+        .foreground_rms_color = foreground_rms_color,
+        .progressbar_color = progressbar_color,
+        .ruler_color = ruler_color,
+        .downmix_to_mono = downmix_to_mono,
+        .log_scale = log_scale,
+        .display_rms = display_rms,
+        .display_ruler = display_ruler,
+        .shade_waveform = shade_waveform,
+        .soundcloud_style = soundcloud_style,
+        .fill_waveform = fill_waveform,
+        .render_method_spikes = render_method_spikes,
+        .render_method_bars = render_method_bars,
+    };
+
+    g_signal_connect (background_color, "color-set", G_CALLBACK (on_color_set), &widgets);
+    g_signal_connect (foreground_color, "color-set", G_CALLBACK (on_color_set), &widgets);
+    g_signal_connect (foreground_rms_color, "color-set", G_CALLBACK (on_color_set), &widgets);
+    g_signal_connect (progressbar_color, "color-set", G_CALLBACK (on_color_set), &widgets);
+    g_signal_connect (ruler_color, "color-set", G_CALLBACK (on_color_set), &widgets);
+
+    g_signal_connect (downmix_to_mono, "toggled", G_CALLBACK (on_toggle_changed), &widgets);
+    g_signal_connect (log_scale, "toggled", G_CALLBACK (on_toggle_changed), &widgets);
+    g_signal_connect (display_rms, "toggled", G_CALLBACK (on_toggle_changed), &widgets);
+    g_signal_connect (display_ruler, "toggled", G_CALLBACK (on_toggle_changed), &widgets);
+    g_signal_connect (shade_waveform, "toggled", G_CALLBACK (on_toggle_changed), &widgets);
+    g_signal_connect (soundcloud_style, "toggled", G_CALLBACK (on_toggle_changed), &widgets);
+    g_signal_connect (fill_waveform, "toggled", G_CALLBACK (on_toggle_changed), &widgets);
+    g_signal_connect (render_method_spikes, "toggled", G_CALLBACK (on_toggle_changed), &widgets);
+    g_signal_connect (render_method_bars, "toggled", G_CALLBACK (on_toggle_changed), &widgets);
+
+    gtk_dialog_run (GTK_DIALOG (waveform_properties));
     gtk_widget_destroy (waveform_properties);
 #pragma GCC diagnostic pop
     return;
