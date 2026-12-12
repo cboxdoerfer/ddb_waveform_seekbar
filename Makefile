@@ -36,15 +36,16 @@ GTK3_LIBS?=`pkg-config --libs gtk+-3.0`
 SQLITE_LIBS?=-lsqlite3
 
 CC?=gcc
-CFLAGS+=-Wall -O2 -g -fPIC -std=c99 -D_GNU_SOURCE
+CFLAGS+=-Wall -O2 -g -fPIC -std=c99 -D_GNU_SOURCE -Isrc -Isrc/gtkui
 LDFLAGS+=-shared
 
 GTK2_DIR?=gtk2
 GTK3_DIR?=gtk3
 
-SOURCES?=$(wildcard src/*.c)
-OBJ_GTK2?=$(patsubst src/%.c, $(GTK2_DIR)/%.o, $(SOURCES))
-OBJ_GTK3?=$(patsubst src/%.c, $(GTK3_DIR)/%.o, $(SOURCES))
+SOURCES?=$(wildcard src/*.c src/gtkui/*.c)
+VPATH=src src/gtkui
+OBJ_GTK2?=$(addprefix $(GTK2_DIR)/, $(notdir $(patsubst %.c, %.o, $(SOURCES))))
+OBJ_GTK3?=$(addprefix $(GTK3_DIR)/, $(notdir $(patsubst %.c, %.o, $(SOURCES))))
 
 define compile
 	$(CC) $(CFLAGS) $1 $2 $< -c -o $@
@@ -91,11 +92,11 @@ $(GTK3_DIR)/$(OUT_GTK3): $(OBJ_GTK3)
 	@$(call link, $(OBJ_GTK3), $(GTK3_LIBS), $(SQLITE_LIBS))
 	@echo "Done!"
 
-$(GTK2_DIR)/%.o: src/%.c
+$(GTK2_DIR)/%.o: %.c
 	@echo "Compiling $(subst $(GTK2_DIR)/,,$@)"
 	@$(call compile, $(GTK2_CFLAGS))
 
-$(GTK3_DIR)/%.o: src/%.c
+$(GTK3_DIR)/%.o: %.c
 	@echo "Compiling $(subst $(GTK3_DIR)/,,$@)"
 	@$(call compile, $(GTK3_CFLAGS))
 

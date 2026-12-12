@@ -114,10 +114,23 @@
 		D10000020000000000000001 /* src */ = {
 			isa = PBXGroup;
 			children = (
+				D10000080000000000000001 /* gtkui */,
 				B10000010000000000000001 /* cache.c */,
 				B10000020000000000000001 /* cache.h */,
 				B10000030000000000000001 /* config.c */,
 				B10000040000000000000001 /* config.h */,
+				B100000F0000000000000001 /* utils.c */,
+				B10000100000000000000001 /* utils.h */,
+				B10000120000000000000001 /* waveform.h */,
+				B10000130000000000000001 /* waveform_render_data.c */,
+				B10000140000000000000001 /* waveform_render_data.h */,
+			);
+			path = src;
+			sourceTree = "<group>";
+		};
+		D10000080000000000000001 /* gtkui */ = {
+			isa = PBXGroup;
+			children = (
 				B10000050000000000000001 /* config_dialog.c */,
 				B10000060000000000000001 /* config_dialog.h */,
 				B10000090000000000000001 /* render.c */,
@@ -126,14 +139,9 @@
 				B100000C0000000000000001 /* ruler.h */,
 				B100000D0000000000000001 /* support.c */,
 				B100000E0000000000000001 /* support.h */,
-				B100000F0000000000000001 /* utils.c */,
-				B10000100000000000000001 /* utils.h */,
 				B10000110000000000000001 /* waveform.c */,
-				B10000120000000000000001 /* waveform.h */,
-				B10000130000000000000001 /* waveform_render_data.c */,
-				B10000140000000000000001 /* waveform_render_data.h */,
 			);
-			path = src;
+			path = gtkui;
 			sourceTree = "<group>";
 		};
 		D10000030000000000000001 /* Tests */ = {
@@ -404,6 +412,8 @@
 				EXECUTABLE_PREFIX = "";
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
+					"$(SRCROOT)/src",
+					"$(SRCROOT)/src/gtkui",
 					"$(SRCROOT)/../deadbeef/include",
 					"$(SRCROOT)/../deadbeef/plugins/gtkui",
 				);
@@ -427,6 +437,8 @@
 				EXECUTABLE_PREFIX = "";
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
+					"$(SRCROOT)/src",
+					"$(SRCROOT)/src/gtkui",
 					"$(SRCROOT)/../deadbeef/include",
 					"$(SRCROOT)/../deadbeef/plugins/gtkui",
 				);
@@ -450,6 +462,8 @@
 				EXECUTABLE_PREFIX = "";
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
+					"$(SRCROOT)/src",
+					"$(SRCROOT)/src/gtkui",
 					"$(SRCROOT)/../deadbeef/include",
 					"$(SRCROOT)/../deadbeef/plugins/gtkui",
 				);
@@ -473,6 +487,8 @@
 				EXECUTABLE_PREFIX = "";
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
+					"$(SRCROOT)/src",
+					"$(SRCROOT)/src/gtkui",
 					"$(SRCROOT)/../deadbeef/include",
 					"$(SRCROOT)/../deadbeef/plugins/gtkui",
 				);
