@@ -157,26 +157,26 @@ waveform_colors_update (waveform_t *w)
         CONFIG_FG_COLOR.red/65535.f,
         CONFIG_FG_COLOR.green/65535.f,
         CONFIG_FG_COLOR.blue/65535.f,
-        1.0
+        CONFIG_FG_ALPHA/65535.f
     };
     w->colors.bg = (color_t) {
         CONFIG_BG_COLOR.red/65535.f,
         CONFIG_BG_COLOR.green/65535.f,
         CONFIG_BG_COLOR.blue/65535.f,
-        1.0
+        CONFIG_BG_ALPHA/65535.f
     };
     w->colors.rms = (color_t) {
         CONFIG_FG_RMS_COLOR.red/65535.f,
         CONFIG_FG_RMS_COLOR.green/65535.f,
         CONFIG_FG_RMS_COLOR.blue/65535.f,
-        1.0
+        CONFIG_FG_RMS_ALPHA/65535.f
     };
 
     w->colors.pb = (color_t) {
         CONFIG_PB_COLOR.red/65535.f,
         CONFIG_PB_COLOR.green/65535.f,
         CONFIG_PB_COLOR.blue/65535.f,
-        1.0
+        CONFIG_PB_ALPHA/65535.f
     };
 
     w->colors.rlr = (color_t) {
