@@ -70,11 +70,32 @@ waveform_data_render_build_sample (wavedata_t *wave_data,
     float max = -1.0;
     float rms = 0.0;
 
+    const int total_frames = (int)(wave_data->data_len / (size_t)sample_size);
+    if (total_frames <= 0) {
+        return 0;
+    }
+
     int i_start = (int)floor (start);
     int i_end = (int)ceil (end);
+    if (i_start < 0) {
+        i_start = 0;
+    }
+    if (i_start >= total_frames) {
+        i_start = total_frames - 1;
+    }
+    if (i_end <= i_start) {
+        i_end = i_start + 1;
+    }
+    if (i_end > total_frames) {
+        i_end = total_frames;
+    }
+
     int counter = 0;
     for (int i = i_start; i < i_end; i++) {
         int index = i * sample_size + ch_offset;
+        if (index + 2 >= (int)wave_data->data_len) {
+            break;
+        }
         float s_max = (float)wave_data->data[index]/1000.f;
         float s_min = (float)wave_data->data[index+1]/1000.f;
         float s_rms = (float)wave_data->data[index+2]/1000.f;
@@ -114,7 +135,7 @@ waveform_render_data_build (wavedata_t *wave_data, int width, bool downmix_mono)
         double d_start = 0.;
 
         for (int x = 0; x < width; x++) {
-            const double d_end = MAX ((x + 1) * num_samples_per_x, 1.);
+            const double d_end = (x + 1) * num_samples_per_x;
             waveform_sample_t *sample = &samples[x];
 
             int counter = 0;
@@ -137,8 +158,14 @@ waveform_render_data_build (wavedata_t *wave_data, int width, bool downmix_mono)
                                                              d_end);
             }
 
-            sample->rms /= counter;
-            sample->rms = sqrt (sample->rms);
+            if (counter > 0) {
+                sample->rms = sqrtf (sample->rms / counter);
+            }
+            else {
+                sample->max = 0.f;
+                sample->min = 0.f;
+                sample->rms = 0.f;
+            }
 
             d_start = d_end;
         }
