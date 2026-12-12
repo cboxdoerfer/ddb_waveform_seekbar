@@ -904,9 +904,12 @@ waveform_get_wavedata (gpointer user_data)
     char *uri = meta_uri ? strdup (meta_uri) : NULL;
     deadbeef->pl_unlock ();
     if (!uri) {
+        deadbeef->pl_item_unref (it);
         return;
     }
     if (!waveform_valid_track (it, uri)) {
+        free (uri);
+        deadbeef->pl_item_unref (it);
         return;
     }
 
