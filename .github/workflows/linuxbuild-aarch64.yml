@@ -1,0 +1,69 @@
+name: Linux Build AArch64
+
+on: [ push, pull_request, workflow_dispatch ]
+
+jobs:
+  build_linux_aarch64:
+    name: Linux Build AArch64
+    runs-on: ubuntu-24.04-arm
+    container: ubuntu:20.04
+    steps:
+    - name: Install dependencies
+      env:
+        DEBIAN_FRONTEND: noninteractive
+      run: |
+        apt-get -qq update
+        apt-get install -y -qq \
+          clang make pkg-config git bzip2 libc6-dev libsqlite3-dev
+
+    - name: Checkout
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+
+    - name: Checkout DeaDBeeF headers
+      run: git clone --depth 1 https://github.com/DeaDBeeF-Player/deadbeef.git ../deadbeef
+
+    - name: Fetch static-deps
+      uses: dawidd6/action-download-artifact@v6
+      with:
+        github_token: ${{ secrets.GITHUB_TOKEN }}
+        repo: DeaDBeeF-Player/deadbeef-staticdeps
+        workflow: linuxbuild-aarch64.yml
+        name: ddb-static-deps-aarch64-latest.tar.bz2
+        branch: master
+
+    - name: Unpack static-deps
+      run: |
+        mkdir -p static-deps
+        tar jxf ddb-static-deps-aarch64-latest.tar.bz2 -C static-deps
+
+    - name: Run Tests
+      run: make -f Tests.mk
+
+    - name: Build GTK2 and GTK3 plugins
+      run: |
+        STATIC_DEPS="$PWD/static-deps/lib-aarch64"
+        GTK_ROOT_310="$STATIC_DEPS/gtk-3.10.8"
+        GTK_ROOT_216="$GTK_ROOT_310"
+
+        GTK2_CFLAGS="-I${GTK_ROOT_310}/include/at-spi-2.0 -I${GTK_ROOT_310}/include/at-spi2-atk/2.0 -I${GTK_ROOT_310}/include/atk-1.0 -I${GTK_ROOT_310}/include/cairo -I${GTK_ROOT_310}/include/dbus-1.0 -I${GTK_ROOT_310}/include/freetype2 -I${GTK_ROOT_310}/include/gdk-pixbuf-2.0 -I${GTK_ROOT_310}/include/gio-unix-2.0/ -I${GTK_ROOT_310}/include/glib-2.0 -I${GTK_ROOT_310}/include/gtk-2.0 -I${GTK_ROOT_310}/include/harfbuzz -I${GTK_ROOT_310}/include/libpng12 -I${GTK_ROOT_310}/include/pango-1.0 -I${GTK_ROOT_310}/include/pixman-1 -I${GTK_ROOT_310}/lib/aarch64-linux-gnu/glib-2.0/include -I${GTK_ROOT_310}/lib/aarch64-linux-gnu/gtk-2.0/include -I${GTK_ROOT_310}/lib/dbus-1.0/include"
+        GTK2_LIBS="-L${GTK_ROOT_216}/lib -L${GTK_ROOT_216}/lib/aarch64-linux-gnu -lgtk-x11-2.0 -lpango-1.0 -lcairo -lgdk-x11-2.0 -lgdk_pixbuf-2.0 -lgobject-2.0 -lgthread-2.0 -lglib-2.0"
+
+        GTK3_CFLAGS="-I${GTK_ROOT_310}/include/at-spi-2.0 -I${GTK_ROOT_310}/include/at-spi2-atk/2.0 -I${GTK_ROOT_310}/include/atk-1.0 -I${GTK_ROOT_310}/include/cairo -I${GTK_ROOT_310}/include/dbus-1.0 -I${GTK_ROOT_310}/include/freetype2 -I${GTK_ROOT_310}/include/gdk-pixbuf-2.0 -I${GTK_ROOT_310}/include/gio-unix-2.0/ -I${GTK_ROOT_310}/include/glib-2.0 -I${GTK_ROOT_310}/include/gtk-3.0 -I${GTK_ROOT_310}/include/harfbuzz -I${GTK_ROOT_310}/include/libpng12 -I${GTK_ROOT_310}/include/pango-1.0 -I${GTK_ROOT_310}/include/pixman-1 -I${GTK_ROOT_310}/lib/aarch64-linux-gnu/glib-2.0/include -I${GTK_ROOT_310}/lib/dbus-1.0/include"
+        GTK3_LIBS="-L${GTK_ROOT_310}/lib -L${GTK_ROOT_310}/lib/aarch64-linux-gnu -lgtk-3 -lgdk-3 -lpangocairo-1.0 -lpango-1.0 -latk-1.0 -lcairo-gobject -lcairo -lgdk_pixbuf-2.0 -lgio-2.0 -lgobject-2.0 -lgthread-2.0 -lglib-2.0"
+
+        make CC=clang \
+          CFLAGS="-I../deadbeef/include -I../deadbeef/plugins/gtkui" \
+          GTK2_CFLAGS="$GTK2_CFLAGS" \
+          GTK2_LIBS="$GTK2_LIBS" \
+          GTK3_CFLAGS="$GTK3_CFLAGS" \
+          GTK3_LIBS="$GTK3_LIBS"
+
+    - name: Upload artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: linux-aarch64
+        path: |
+          gtk2/*.so
+          gtk3/*.so

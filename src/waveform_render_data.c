@@ -1,10 +1,16 @@
 #include <stdlib.h>
 #include <stdbool.h>
-#include <sys/param.h>
 #include <math.h>
 #include <assert.h>
 
 #include "waveform_render_data.h"
+
+#ifndef MAX
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+#endif
+#ifndef MIN
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#endif
 
 #define VALUES_PER_SAMPLE (3)
 

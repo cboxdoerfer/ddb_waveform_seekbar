@@ -4,6 +4,7 @@
 *.user
 *.vim
 *.py
+!ci_scripts/*.py
 *.pyc
 *.includes
 *.o

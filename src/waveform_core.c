@@ -1,10 +1,23 @@
 #include <errno.h>
+#include <limits.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/param.h>
 #include <sys/stat.h>
+#ifdef _WIN32
+#include <direct.h>
+#endif
+
+#ifndef MAX
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+#endif
+#ifndef MIN
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#endif
+#ifndef PATH_MAX
+#define PATH_MAX 4096
+#endif
 
 #include "cache.h"
 #include "config.h"
@@ -96,6 +109,17 @@ waveform_colors_from_config (waveform_colors_t *colors, waveform_colors_t *color
 }
 
 static int
+waveform_mkdir_one (const char *dir, mode_t mode)
+{
+#ifdef _WIN32
+    (void)mode;
+    return _mkdir (dir);
+#else
+    return mkdir (dir, mode);
+#endif
+}
+
+static int
 waveform_mkdir_p (const char *dir, mode_t mode)
 {
     if (!dir || !dir[0]) {
@@ -106,19 +130,20 @@ waveform_mkdir_p (const char *dir, mode_t mode)
     if (n < 0 || (size_t)n >= sizeof (tmp)) {
         return -1;
     }
-    if (tmp[n - 1] == '/') {
+    if (tmp[n - 1] == '/' || tmp[n - 1] == '\\') {
         tmp[n - 1] = '\0';
     }
     for (char *p = tmp + 1; *p; p++) {
-        if (*p == '/') {
+        if (*p == '/' || *p == '\\') {
+            char sep = *p;
             *p = '\0';
-            if (mkdir (tmp, mode) != 0 && errno != EEXIST) {
+            if (waveform_mkdir_one (tmp, mode) != 0 && errno != EEXIST) {
                 return -1;
             }
-            *p = '/';
+            *p = sep;
         }
     }
-    if (mkdir (tmp, mode) != 0 && errno != EEXIST) {
+    if (waveform_mkdir_one (tmp, mode) != 0 && errno != EEXIST) {
         return -1;
     }
     return 0;

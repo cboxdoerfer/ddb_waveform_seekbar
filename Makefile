@@ -33,11 +33,11 @@ GTK3_CFLAGS?=`pkg-config --cflags gtk+-3.0`
 GTK2_LIBS?=`pkg-config --libs gtk+-2.0`
 GTK3_LIBS?=`pkg-config --libs gtk+-3.0`
 
-SQLITE_LIBS?=-lsqlite3
+SQLITE_LIBS?=-lsqlite3 -lpthread -lm
 
 CC?=gcc
-CFLAGS+=-Wall -O2 -g -fPIC -std=c99 -D_GNU_SOURCE -Isrc -Isrc/gtkui
-LDFLAGS+=-shared
+override CFLAGS+=-Wall -O2 -g -fPIC -std=c99 -D_GNU_SOURCE -Isrc -Isrc/gtkui
+override LDFLAGS+=-shared
 
 GTK2_DIR?=gtk2
 GTK3_DIR?=gtk3
