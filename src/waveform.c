@@ -660,6 +660,9 @@ waveform_generate_wavedata (gpointer user_data, DB_playItem_t *it, const char *u
             }
             const int bytes_per_sample = fileinfo->fmt.bps / 8;
             const int samplesize = fileinfo->fmt.channels * bytes_per_sample;
+            if (samplesize <= 0 || fileinfo->fmt.channels <= 0 || fileinfo->fmt.samplerate <= 0) {
+                goto out;
+            }
             const int nsamples_per_channel = floorf (duration * (float)fileinfo->fmt.samplerate);
             const int samples_per_buf = ceilf ((float) nsamples_per_channel / (float) width);
             const int max_samples_per_buf = 1 + samples_per_buf;
@@ -698,22 +701,26 @@ waveform_generate_wavedata (gpointer user_data, DB_playItem_t *it, const char *u
             int counter = 0;
             const long buffer_len = samples_per_buf * samplesize;
             while (!eof) {
-                int sz = dec->read (fileinfo, (char *)buffer, buffer_len);
+                int sz = dec->read (fileinfo, (char *)buffer, (int)buffer_len);
+                if (sz <= 0) {
+                    break;
+                }
                 if (sz != buffer_len) {
                     eof = 1;
-                }
-                else if (sz == 0) {
-                    break;
                 }
 
                 deadbeef->pcm_convert (&fileinfo->fmt, (char *)buffer, &out_fmt, (char *)data, sz);
 
                 int sample;
                 float min, max, rms;
+                int n_samples = sz / samplesize;
+                if (n_samples <= 0) {
+                    break;
+                }
 
                 for (int ch = 0; ch < fileinfo->fmt.channels; ch++) {
                     min = 1.0; max = -1.0; rms = 0.0;
-                    for (sample = 0; sample < sz/samplesize; sample++) {
+                    for (sample = 0; sample < n_samples; sample++) {
                         if (sample * fileinfo->fmt.channels > buffer_len) {
                             fprintf (stderr, "index error!\n");
                             break;
@@ -723,8 +730,15 @@ waveform_generate_wavedata (gpointer user_data, DB_playItem_t *it, const char *u
                         min = MIN (min, sample_val);
                         rms += (sample_val * sample_val);
                     }
-                    rms /= sample;
-                    rms = sqrt (rms);
+                    if (sample > 0) {
+                        rms /= sample;
+                        rms = sqrtf (rms);
+                    }
+                    else {
+                        max = 0.0f;
+                        min = 0.0f;
+                        rms = 0.0f;
+                    }
                     wavedata->data[counter] = (short)(max*1000);
                     wavedata->data[counter+1] = (short)(min*1000);
                     wavedata->data[counter+2] = (short)(rms*1000);
