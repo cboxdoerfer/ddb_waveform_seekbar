@@ -664,28 +664,32 @@ waveform_generate_wavedata (gpointer user_data, DB_playItem_t *it, const char *u
                 goto out;
             }
             const int nsamples_per_channel = floorf (duration * (float)fileinfo->fmt.samplerate);
-            const int samples_per_buf = ceilf ((float) nsamples_per_channel / (float) width);
+            const int samples_per_buf = MAX (1, (int)ceilf ((float) nsamples_per_channel / (float) width));
             const int max_samples_per_buf = 1 + samples_per_buf;
+            const int out_channels = MIN (fileinfo->fmt.channels, MAX_CHANNELS);
 
-            w->wave->channels = fileinfo->fmt.channels;
-            w->wave->data_len = w->wave->channels * 3 * CONFIG_NUM_SAMPLES;
             deadbeef->mutex_lock (w->mutex);
+            w->wave->channels = out_channels;
+            w->wave->data_len = (size_t)out_channels * VALUES_PER_SAMPLE * CONFIG_NUM_SAMPLES;
+            if (w->wave->data_len > w->max_buffer_len) {
+                w->wave->data_len = w->max_buffer_len;
+            }
             memset (w->wave->data, 0, sizeof (short) * w->max_buffer_len);
             deadbeef->mutex_unlock (w->mutex);
 
-            data = malloc (sizeof (float) * max_samples_per_buf * samplesize);
+            const size_t data_floats = (size_t)max_samples_per_buf * (size_t)fileinfo->fmt.channels;
+            data = calloc (data_floats, sizeof (float));
             if (!data) {
                 trace ("waveform: out of memory.\n");
                 goto out;
             }
-            memset (data, 0, sizeof (float) * max_samples_per_buf * samplesize);
 
-            buffer = malloc (sizeof (float) * max_samples_per_buf * samplesize);
+            const size_t buffer_bytes = (size_t)max_samples_per_buf * (size_t)samplesize;
+            buffer = calloc (1, buffer_bytes);
             if (!buffer) {
                 trace ("waveform: out of memory.\n");
                 goto out;
             }
-            memset (buffer, 0, sizeof (float) * max_samples_per_buf * samplesize);
 
 
             ddb_waveformat_t out_fmt = {
@@ -718,14 +722,19 @@ waveform_generate_wavedata (gpointer user_data, DB_playItem_t *it, const char *u
                     break;
                 }
 
-                for (int ch = 0; ch < fileinfo->fmt.channels; ch++) {
+                for (int ch = 0; ch < out_channels; ch++) {
+                    if ((size_t)(counter + VALUES_PER_SAMPLE) > w->max_buffer_len) {
+                        eof = 1;
+                        break;
+                    }
                     min = 1.0; max = -1.0; rms = 0.0;
                     for (sample = 0; sample < n_samples; sample++) {
-                        if (sample * fileinfo->fmt.channels > buffer_len) {
+                        size_t idx = (size_t)sample * (size_t)fileinfo->fmt.channels + (size_t)ch;
+                        if (idx >= data_floats) {
                             fprintf (stderr, "index error!\n");
                             break;
                         }
-                        const float sample_val = data [sample * fileinfo->fmt.channels + ch];
+                        const float sample_val = data [idx];
                         max = MAX (max, sample_val);
                         min = MIN (min, sample_val);
                         rms += (sample_val * sample_val);
@@ -749,10 +758,13 @@ waveform_generate_wavedata (gpointer user_data, DB_playItem_t *it, const char *u
                     if (playing) {
                         if (playing == it) {
                             deadbeef->mutex_lock (w->mutex);
-                            w->wave->channels = fileinfo->fmt.channels;
-                            w->wave->data_len = w->wave->channels * VALUES_PER_SAMPLE * CONFIG_NUM_SAMPLES;
+                            w->wave->channels = out_channels;
+                            w->wave->data_len = (size_t)out_channels * VALUES_PER_SAMPLE * CONFIG_NUM_SAMPLES;
+                            if (w->wave->data_len > w->max_buffer_len) {
+                                w->wave->data_len = w->max_buffer_len;
+                            }
                             memset (w->wave->data, 0, sizeof (short) * w->max_buffer_len);
-                            memcpy (w->wave->data, wavedata->data, counter * sizeof (short));
+                            memcpy (w->wave->data, wavedata->data, (size_t)counter * sizeof (short));
                             deadbeef->mutex_unlock (w->mutex);
                             g_idle_add (waveform_redraw_cb, w);
                         }
@@ -764,7 +776,7 @@ waveform_generate_wavedata (gpointer user_data, DB_playItem_t *it, const char *u
             }
             wavedata->fname = strdup (deadbeef->pl_find_meta_raw (it, ":URI"));
             wavedata->data_len = counter;
-            wavedata->channels = fileinfo->fmt.channels;
+            wavedata->channels = out_channels;
 
 
             if (data) {
@@ -1243,7 +1255,7 @@ waveform_init (ddb_gtkui_widget_t *w)
     load_config ();
     waveform_colors_update (wf);
 
-    wf->max_buffer_len = MAX_SAMPLES * VALUES_PER_SAMPLE * MAX_CHANNELS * sizeof (short);
+    wf->max_buffer_len = MAX_SAMPLES * VALUES_PER_SAMPLE * MAX_CHANNELS;
     deadbeef->mutex_lock (wf->mutex);
     wf->wave = malloc (sizeof (wavedata_t));
     wf->wave->data = malloc (sizeof (short) * wf->max_buffer_len);
