@@ -70,19 +70,18 @@ waveform_data_render_build_sample (wavedata_t *wave_data,
     float max = -1.0;
     float rms = 0.0;
 
-    const int s_end = floorf (sample_size * end);
-
+    int i_start = (int)floor (start);
+    int i_end = (int)ceil (end);
     int counter = 0;
-    for (int i = floor(start); i < ceil(end); i++) {
-        for (int pos = i * sample_size; pos < s_end; pos += sample_size, counter++) {
-            int index = pos + ch_offset;
-            float s_max = (float)wave_data->data[index]/1000;
-            float s_min = (float)wave_data->data[index+1]/1000;
-            float s_rms = (float)wave_data->data[index+2]/1000;
-            max = MAX (max, s_max);
-            min = MIN (min, s_min);
-            rms += s_rms * s_rms;
-        }
+    for (int i = i_start; i < i_end; i++) {
+        int index = i * sample_size + ch_offset;
+        float s_max = (float)wave_data->data[index]/1000.f;
+        float s_min = (float)wave_data->data[index+1]/1000.f;
+        float s_rms = (float)wave_data->data[index+2]/1000.f;
+        max = MAX (max, s_max);
+        min = MIN (min, s_min);
+        rms += s_rms * s_rms;
+        counter++;
     }
 
     sample->max = max;
