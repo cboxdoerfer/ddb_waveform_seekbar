@@ -149,3 +149,31 @@ load_config (void)
     deadbeef->conf_unlock ();
 }
 
+void
+reset_config (void)
+{
+    CONFIG_LOG_ENABLED = false;
+    CONFIG_MIX_TO_MONO = false;
+    CONFIG_DISPLAY_RMS = true;
+    CONFIG_DISPLAY_RULER = false;
+    CONFIG_SHADE_WAVEFORM = false;
+    CONFIG_SOUNDCLOUD_STYLE = false;
+    CONFIG_RENDER_METHOD = SPIKES;
+    CONFIG_FILL_WAVEFORM = 1;
+
+    CONFIG_BG_COLOR = (waveform_rgb16_t){ 50000, 50000, 50000 };
+    CONFIG_BG_ALPHA = 65535;
+
+    CONFIG_FG_COLOR = (waveform_rgb16_t){ 20000, 20000, 20000 };
+    CONFIG_FG_ALPHA = 65535;
+
+    CONFIG_PB_COLOR = (waveform_rgb16_t){ 0, 65535, 0 };
+    CONFIG_PB_ALPHA = 20000;
+
+    CONFIG_RLR_COLOR = (waveform_rgb16_t){ 0, 0, 0 };
+    CONFIG_RLR_ALPHA = 65535;
+
+    CONFIG_FG_RMS_COLOR = (waveform_rgb16_t){ 5000, 5000, 5000 };
+    CONFIG_FG_RMS_ALPHA = 65535;
+}
+

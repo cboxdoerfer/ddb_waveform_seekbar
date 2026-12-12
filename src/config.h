@@ -109,3 +109,6 @@ save_config (void);
 void
 load_config (void);
 
+void
+reset_config (void);
+

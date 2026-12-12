@@ -103,9 +103,10 @@ rgb16FromColor (NSColor *color, waveform_rgb16_t *rgb, uint16_t *alpha)
     self.displayRmsCheckbox = [NSButton checkboxWithTitle:@"Display RMS" target:self action:@selector(settingChanged:)];
     self.displayRulerCheckbox = [NSButton checkboxWithTitle:@"Display Ruler" target:self action:@selector(settingChanged:)];
 
+    NSButton *resetButton = [NSButton buttonWithTitle:@"Reset to Defaults" target:self action:@selector(resetButtonAction:)];
     NSButton *closeButton = [NSButton buttonWithTitle:@"Close" target:self action:@selector(closeAction:)];
     closeButton.keyEquivalent = @"\r";
-    NSStackView *buttonsRow = [self rowWithViews:@[closeButton] spacing:8];
+    NSStackView *buttonsRow = [self rowWithViews:@[resetButton, closeButton] spacing:8];
 
     NSStackView *styleChecks = [self columnWithViews:@[
         self.fillCheckbox,
@@ -233,6 +234,13 @@ rgb16FromColor (NSColor *color, waveform_rgb16_t *rgb, uint16_t *alpha)
 
 - (void)settingChanged:(id)sender {
     [self saveToConfig];
+}
+
+- (void)resetButtonAction:(id)sender {
+    reset_config ();
+    save_config ();
+    [self loadFromConfig];
+    deadbeef->sendmessage (DB_EV_CONFIGCHANGED, 0, 0, 0);
 }
 
 - (void)closeAction:(id)sender {
