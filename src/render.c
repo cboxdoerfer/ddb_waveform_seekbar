@@ -406,7 +406,7 @@ waveform_render_wave_default_values (cairo_t *cr_ctx,
         cairo_stroke (cr_ctx);
     }
     else {
-        cairo_line_to (cr_ctx, x, y);
+        cairo_line_to (cr_ctx, x, y_center);
         cairo_close_path (cr_ctx);
         cairo_fill (cr_ctx);
     }
