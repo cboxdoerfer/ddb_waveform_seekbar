@@ -32,6 +32,7 @@
 #include <math.h>
 #include <fcntl.h>
 
+#include <pthread.h>
 #include <deadbeef/deadbeef.h>
 
 #include "waveform.h"
@@ -43,28 +44,36 @@ typedef struct cache_query_s
     struct cache_query_s *next;
 } cache_query_t;
 
-static uintptr_t mutex = 0;
+static pthread_mutex_t queue_mutex = PTHREAD_MUTEX_INITIALIZER;
 static cache_query_t *queue;
 static cache_query_t *queue_tail;
 
 int
 queue_add (const char *fname)
 {
-    if (!mutex) {
-        mutex = deadbeef->mutex_create ();
+    if (!fname) {
+        return 0;
     }
-    deadbeef->mutex_lock (mutex);
+    pthread_mutex_lock (&queue_mutex);
     for (cache_query_t *q = queue; q; q = q->next) {
         if (!strcmp (fname, q->fname)) {
             // already queued
             trace ("waveform: already queued. (%s)\n",fname);
-            deadbeef->mutex_unlock (mutex);
+            pthread_mutex_unlock (&queue_mutex);
             return 0;
         }
     }
-    cache_query_t *q = malloc (sizeof (cache_query_t));
-    memset (q, 0, sizeof (cache_query_t));
+    cache_query_t *q = calloc (1, sizeof (cache_query_t));
+    if (!q) {
+        pthread_mutex_unlock (&queue_mutex);
+        return 0;
+    }
     q->fname = strdup (fname);
+    if (!q->fname) {
+        free (q);
+        pthread_mutex_unlock (&queue_mutex);
+        return 0;
+    }
     if (queue_tail) {
         queue_tail->next = q;
         queue_tail = q;
@@ -73,17 +82,17 @@ queue_add (const char *fname)
         queue = queue_tail = q;
     }
     trace ("waveform: queued. (%s)\n",fname);
-    deadbeef->mutex_unlock (mutex);
+    pthread_mutex_unlock (&queue_mutex);
     return 1;
 }
 
 void
 queue_pop (const char *fname)
 {
-    if (!mutex || !fname) {
+    if (!fname) {
         return;
     }
-    deadbeef->mutex_lock (mutex);
+    pthread_mutex_lock (&queue_mutex);
     cache_query_t *prev = NULL;
     for (cache_query_t *q = queue; q; prev = q, q = q->next) {
         if (!strcmp (fname, q->fname)) {
@@ -104,5 +113,5 @@ queue_pop (const char *fname)
             break;
         }
     }
-    deadbeef->mutex_unlock (mutex);
+    pthread_mutex_unlock (&queue_mutex);
 }
