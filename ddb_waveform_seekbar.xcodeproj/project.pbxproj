@@ -10,7 +10,6 @@
 		A10000010000000000000001 /* cache.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000001 /* cache.c */; };
 		A10000020000000000000001 /* config.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000030000000000000001 /* config.c */; };
 		A10000030000000000000001 /* config_dialog.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000050000000000000001 /* config_dialog.c */; };
-		A10000040000000000000001 /* draw_utils.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000070000000000000001 /* draw_utils.c */; };
 		A10000050000000000000001 /* render.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000090000000000000001 /* render.c */; };
 		A10000060000000000000001 /* ruler.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000B0000000000000001 /* ruler.c */; };
 		A10000070000000000000001 /* support.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000D0000000000000001 /* support.c */; };
@@ -21,7 +20,6 @@
 		A20000010000000000000001 /* cache.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000001 /* cache.c */; };
 		A20000020000000000000001 /* config.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000030000000000000001 /* config.c */; };
 		A20000030000000000000001 /* config_dialog.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000050000000000000001 /* config_dialog.c */; };
-		A20000040000000000000001 /* draw_utils.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000070000000000000001 /* draw_utils.c */; };
 		A20000050000000000000001 /* render.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000090000000000000001 /* render.c */; };
 		A20000060000000000000001 /* ruler.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000B0000000000000001 /* ruler.c */; };
 		A20000070000000000000001 /* support.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000D0000000000000001 /* support.c */; };
@@ -47,8 +45,6 @@
 		B10000040000000000000001 /* config.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = config.h; sourceTree = "<group>"; };
 		B10000050000000000000001 /* config_dialog.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = config_dialog.c; sourceTree = "<group>"; };
 		B10000060000000000000001 /* config_dialog.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = config_dialog.h; sourceTree = "<group>"; };
-		B10000070000000000000001 /* draw_utils.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = draw_utils.c; sourceTree = "<group>"; };
-		B10000080000000000000001 /* draw_utils.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = draw_utils.h; sourceTree = "<group>"; };
 		B10000090000000000000001 /* render.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = render.c; sourceTree = "<group>"; };
 		B100000A0000000000000001 /* render.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = render.h; sourceTree = "<group>"; };
 		B100000B0000000000000001 /* ruler.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = ruler.c; sourceTree = "<group>"; };
@@ -124,8 +120,6 @@
 				B10000040000000000000001 /* config.h */,
 				B10000050000000000000001 /* config_dialog.c */,
 				B10000060000000000000001 /* config_dialog.h */,
-				B10000070000000000000001 /* draw_utils.c */,
-				B10000080000000000000001 /* draw_utils.h */,
 				B10000090000000000000001 /* render.c */,
 				B100000A0000000000000001 /* render.h */,
 				B100000B0000000000000001 /* ruler.c */,
@@ -301,7 +295,6 @@
 				A10000010000000000000001 /* cache.c in Sources */,
 				A10000020000000000000001 /* config.c in Sources */,
 				A10000030000000000000001 /* config_dialog.c in Sources */,
-				A10000040000000000000001 /* draw_utils.c in Sources */,
 				A10000050000000000000001 /* render.c in Sources */,
 				A10000060000000000000001 /* ruler.c in Sources */,
 				A10000070000000000000001 /* support.c in Sources */,
@@ -318,7 +311,6 @@
 				A20000010000000000000001 /* cache.c in Sources */,
 				A20000020000000000000001 /* config.c in Sources */,
 				A20000030000000000000001 /* config_dialog.c in Sources */,
-				A20000040000000000000001 /* draw_utils.c in Sources */,
 				A20000050000000000000001 /* render.c in Sources */,
 				A20000060000000000000001 /* ruler.c in Sources */,
 				A20000070000000000000001 /* support.c in Sources */,
