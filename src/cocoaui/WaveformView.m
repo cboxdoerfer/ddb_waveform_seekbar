@@ -269,24 +269,24 @@ drawChannelSpikes (CGContextRef ctx,
         return NULL;
     }
 
-    // Flip context so y=0 is at top, matching isFlipped=YES
+    // Flip context so y=0 is at top, matching isFlipped=YES, working in physical pixels
     CGContextTranslateCTM (ctx, 0, pixelH);
-    CGContextScaleCTM (ctx, scale, -scale);
+    CGContextScaleCTM (ctx, 1.0, -1.0);
 
-    CGRect fullRect = CGRectMake (0, 0, size.width, size.height);
+    CGRect fullRect = CGRectMake (0, 0, pixelW, pixelH);
     CGContextSetRGBFillColor (ctx, _colors.bg.r, _colors.bg.g, _colors.bg.b, _colors.bg.a);
     CGContextFillRect (ctx, fullRect);
 
     if (renderData && renderData->num_channels > 0 && renderData->num_samples > 0) {
         int channels = renderData->num_channels;
-        double channelHeight = size.height / channels;
+        double channelHeight = (double)pixelH / channels;
         double waveHeight = 0.9 * channelHeight;
         double y = (channelHeight - waveHeight) / 2.0;
 
         const waveform_colors_t *colors = (CONFIG_SHADE_WAVEFORM && shaded) ? &_colorsShaded : &_colors;
 
         for (int ch = 0; ch < channels; ch++, y += channelHeight) {
-            CGRect chRect = CGRectMake (0, y, size.width, waveHeight);
+            CGRect chRect = CGRectMake (0, y, pixelW, waveHeight);
             const waveform_sample_t *samples = renderData->samples[ch];
             int width_i = renderData->num_samples;
 
@@ -324,9 +324,7 @@ drawChannelSpikes (CGContextRef ctx,
     self.resizeTimer = nil;
 
     NSRect waveRect = [self waveformRectForBounds:self.bounds];
-    int width_i = (int)floor (waveRect.size.width);
-    int height_i = (int)floor (waveRect.size.height);
-    if (width_i <= 0 || height_i <= 0) {
+    if (waveRect.size.width <= 0.0 || waveRect.size.height <= 0.0) {
         [self setNeedsDisplay:YES];
         return;
     }
@@ -339,12 +337,19 @@ drawChannelSpikes (CGContextRef ctx,
         scale = 1.0;
     }
 
+    int pixelW = (int)ceil (waveRect.size.width * scale);
+    int pixelH = (int)ceil (waveRect.size.height * scale);
+    if (pixelW <= 0 || pixelH <= 0) {
+        [self setNeedsDisplay:YES];
+        return;
+    }
+
     wavedata_t snapshot = {0};
     [self.delegate waveformViewCopyWaveDataTo:&snapshot];
 
     waveform_data_render_t *renderData = NULL;
     if (snapshot.data && snapshot.data_len > 0 && snapshot.channels > 0) {
-        renderData = waveform_render_data_build (&snapshot, width_i, CONFIG_MIX_TO_MONO);
+        renderData = waveform_render_data_build (&snapshot, pixelW, CONFIG_MIX_TO_MONO);
     }
     free (snapshot.data);
 
