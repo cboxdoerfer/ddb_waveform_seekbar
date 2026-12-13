@@ -41,7 +41,7 @@ jobs:
         tar jxf ddb-static-deps-aarch64-latest.tar.bz2 -C static-deps
 
     - name: Run Tests
-      run: make -f Tests.mk
+      run: make -f Tests.mk CFLAGS="-I../deadbeef/include"
 
     - name: Build GTK2 and GTK3 plugins
       run: |
