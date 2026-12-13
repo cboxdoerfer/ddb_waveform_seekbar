@@ -358,19 +358,29 @@ waveform_generate_wavedata (DB_playItem_t *it,
                 if (cancel_cb && cancel_cb (user_data)) {
                     break;
                 }
-                int sz = dec->read (fileinfo, (char *)buffer, (int)buffer_len);
-                if (sz <= 0) {
+                long sz = 0;
+                bool cancelled = false;
+                while (sz < buffer_len) {
+                    if (cancel_cb && cancel_cb (user_data)) {
+                        cancelled = true;
+                        break;
+                    }
+                    int r = dec->read (fileinfo, (char *)buffer + sz, (int)(buffer_len - sz));
+                    if (r <= 0) {
+                        eof = 1;
+                        break;
+                    }
+                    sz += r;
+                }
+                if (cancelled || sz <= 0) {
                     break;
                 }
-                if (sz != buffer_len) {
-                    eof = 1;
-                }
 
-                deadbeef->pcm_convert (&fileinfo->fmt, (char *)buffer, &out_fmt, (char *)data, sz);
+                deadbeef->pcm_convert (&fileinfo->fmt, (char *)buffer, &out_fmt, (char *)data, (int)sz);
 
                 int sample;
                 float min, max, rms;
-                int n_samples = sz / samplesize;
+                int n_samples = (int)(sz / samplesize);
                 if (n_samples <= 0) {
                     break;
                 }
