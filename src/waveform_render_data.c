@@ -97,9 +97,9 @@ waveform_data_render_build_sample (wavedata_t *wave_data,
         if (index + 2 >= (int)wave_data->data_len) {
             break;
         }
-        float s_max = (float)wave_data->data[index]/1000.f;
-        float s_min = (float)wave_data->data[index+1]/1000.f;
-        float s_rms = (float)wave_data->data[index+2]/1000.f;
+        float s_max = MAX (-1.0f, MIN (1.0f, (float)wave_data->data[index] / 1000.f));
+        float s_min = MAX (-1.0f, MIN (1.0f, (float)wave_data->data[index + 1] / 1000.f));
+        float s_rms = MAX (0.0f, MIN (1.0f, (float)wave_data->data[index + 2] / 1000.f));
         sample->max = MAX (sample->max, s_max);
         sample->min = MIN (sample->min, s_min);
         sample->rms += s_rms * s_rms;
@@ -197,15 +197,15 @@ coefficient_to_dB (float coeff)
 float
 sample_log_scale (float sample)
 {
-    float sample_log = 0.0;
-    if (sample > 0.0) {
-        sample_log = alt_log_meter (coefficient_to_dB (sample));
+    if (sample == 0.0f) {
+        return 0.0f;
     }
-    else {
-        sample_log = -alt_log_meter (coefficient_to_dB (-sample));
+    float mag = fabsf (sample);
+    if (mag > 1.0f) {
+        mag = 1.0f;
     }
-
-    return sample_log;
+    float scaled = alt_log_meter (coefficient_to_dB (mag));
+    return sample > 0.0f ? scaled : -scaled;
 }
 
 float

@@ -438,10 +438,13 @@ waveform_generate_wavedata (DB_playItem_t *it,
                 }
 
                 for (int ch = 0; ch < out_channels; ch++) {
+                    float cmax = MAX (-1.0f, MIN (1.0f, ch_max[ch]));
+                    float cmin = MAX (-1.0f, MIN (1.0f, ch_min[ch]));
                     float rms = (float)sqrt (ch_rms[ch] / (double)frames_read);
-                    wavedata->data[counter] = (short)(ch_max[ch] * 1000);
-                    wavedata->data[counter + 1] = (short)(ch_min[ch] * 1000);
-                    wavedata->data[counter + 2] = (short)(rms * 1000);
+                    rms = MAX (0.0f, MIN (1.0f, rms));
+                    wavedata->data[counter] = (short)lroundf (cmax * 1000.0f);
+                    wavedata->data[counter + 1] = (short)lroundf (cmin * 1000.0f);
+                    wavedata->data[counter + 2] = (short)lroundf (rms * 1000.0f);
                     counter += WAVEFORM_VALUES_PER_SAMPLE;
                 }
                 bucket_idx++;

@@ -79,4 +79,10 @@ TEST(RenderDataTest, LogScaleZeroIsZero) {
     EXPECT_FALSE(std::isnan(v));
     EXPECT_FALSE(std::isinf(v));
     EXPECT_FLOAT_EQ(v, 0.0f);
+    EXPECT_FALSE(std::signbit(v));
+}
+
+TEST(RenderDataTest, LogScaleClampsOvershootToUnitRange) {
+    EXPECT_FLOAT_EQ(sample_log_scale(2.5f), 1.0f);
+    EXPECT_FLOAT_EQ(sample_log_scale(-2.5f), -1.0f);
 }

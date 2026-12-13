@@ -137,3 +137,27 @@ TEST(CoreTest, GenerateWavedataReturnsFalseOnInitFailureAndCancellation) {
     EXPECT_EQ(wd_cancel.data_len, 0u);
     EXPECT_EQ(wd_cancel.fname, nullptr);
 }
+
+TEST(CoreTest, GenerateWavedataClampsOvershootFloatSamples) {
+    ddb_stub_reset();
+    CONFIG_NUM_SAMPLES = 2048;
+
+    // Overshooting floating-point samples (> 1.0 / < -1.0) must be clamped to [-1000, 1000]
+    std::vector<float> pcm(2048, 2.5f);
+    pcm[1] = -3.5f;
+    ddb_stub_set_mock_pcm(pcm.data(), pcm.size(), 1, 2048, 1.0f, 0, 0);
+
+    const size_t max_buf = WAVEFORM_MAX_SAMPLES * WAVEFORM_VALUES_PER_SAMPLE * WAVEFORM_MAX_CHANNELS;
+    std::vector<short> out_buf(max_buf, 0);
+    wavedata_t wd = { nullptr, out_buf.data(), 0, 0 };
+    DB_playItem_t *dummy = (DB_playItem_t *)0x1;
+
+    ASSERT_TRUE(waveform_generate_wavedata(dummy, &wd, max_buf, nullptr, nullptr, nullptr));
+    EXPECT_EQ(wd.data[0], 1000);
+    EXPECT_EQ(wd.data[1], 1000);
+    EXPECT_EQ(wd.data[2], 1000);
+    EXPECT_EQ(wd.data[3], -1000);
+    EXPECT_EQ(wd.data[4], -1000);
+    EXPECT_EQ(wd.data[5], 1000);
+    free(wd.fname);
+}
