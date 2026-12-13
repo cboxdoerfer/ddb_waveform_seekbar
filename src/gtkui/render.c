@@ -114,12 +114,18 @@ waveform_render_bars_sample_generic (cairo_t *cr_ctx,
                                      double s2,
                                      waveform_point_t *point,
                                      double y_scale_1,
-                                     double y_scale_2)
+                                     double y_scale_2,
+                                     bool enforce_min_height)
 {
     const double x = point->x;
     const double y = point->y;
-    const double y_1 = y - sample_value_scale (s1, y_scale_1, CONFIG_LOG_ENABLED);
-    const double y_2 = y - sample_value_scale (s2, y_scale_2, CONFIG_LOG_ENABLED);
+    double y_1 = y - sample_value_scale (s1, y_scale_1, CONFIG_LOG_ENABLED);
+    double y_2 = y - sample_value_scale (s2, y_scale_2, CONFIG_LOG_ENABLED);
+    if (enforce_min_height && fabs (y_2 - y_1) < 1.0) {
+        double mid = 0.5 * (y_1 + y_2);
+        y_1 = mid - 0.5;
+        y_2 = mid + 0.5;
+    }
 
     cairo_move_to (cr_ctx, x, y_1);
     cairo_line_to (cr_ctx, x, y_2);
@@ -137,7 +143,8 @@ waveform_render_bars_sample_minmax (cairo_t *cr_ctx,
                                          sample->min,
                                          point,
                                          y_scale_1,
-                                         y_scale_2);
+                                         y_scale_2,
+                                         true);
 }
 
 static void
@@ -152,7 +159,8 @@ waveform_render_bars_sample_rms (cairo_t *cr_ctx,
                                          -sample->rms,
                                          point,
                                          y_scale_1,
-                                         y_scale_2);
+                                         y_scale_2,
+                                         false);
 
 }
 
@@ -285,10 +293,12 @@ waveform_render_default_sample_max (cairo_t *cr_ctx,
                                     double y_scale_1,
                                     double y_scale_2)
 {
-    waveform_render_default_sample_generic (cr_ctx,
-                                            sample->max,
-                                            point,
-                                            y_scale_1);
+    double y_1 = point->y - sample_value_scale (sample->max, y_scale_1, CONFIG_LOG_ENABLED);
+    double y_2 = point->y - sample_value_scale (sample->min, y_scale_2, CONFIG_LOG_ENABLED);
+    if (CONFIG_FILL_WAVEFORM && fabs (y_2 - y_1) < 1.0) {
+        y_1 = 0.5 * (y_1 + y_2) - 0.5;
+    }
+    cairo_line_to (cr_ctx, point->x, y_1);
 }
 
 static void
@@ -298,10 +308,12 @@ waveform_render_default_sample_min (cairo_t *cr_ctx,
                                     double y_scale_1,
                                     double y_scale_2)
 {
-    waveform_render_default_sample_generic (cr_ctx,
-                                            sample->min,
-                                            point,
-                                            y_scale_1);
+    double y_1 = point->y - sample_value_scale (sample->max, y_scale_1, CONFIG_LOG_ENABLED);
+    double y_2 = point->y - sample_value_scale (sample->min, y_scale_2, CONFIG_LOG_ENABLED);
+    if (CONFIG_FILL_WAVEFORM && fabs (y_2 - y_1) < 1.0) {
+        y_2 = 0.5 * (y_1 + y_2) + 0.5;
+    }
+    cairo_line_to (cr_ctx, point->x, y_2);
 }
 
 static void
@@ -327,7 +339,7 @@ waveform_render_default_sample_rms2 (cairo_t *cr_ctx,
     waveform_render_default_sample_generic (cr_ctx,
                                             -sample->rms,
                                             point,
-                                            y_scale_1);
+                                            y_scale_2);
 }
 
 enum SAMPLE_GROUPS {
@@ -364,12 +376,12 @@ waveform_render_wave_default_values (cairo_t *cr_ctx,
             return;
     }
 
-    double y_scale = 0.5 * height;
-    double y_center = y_scale + y;
+    double y_scale_1 = 0.5 * height;
     if (CONFIG_SOUNDCLOUD_STYLE) {
-        y_scale = 0.7 * height;
-        y_center = y_scale + y;
+        y_scale_1 = 0.7 * height;
     }
+    double y_scale_2 = height - y_scale_1;
+    double y_center = y_scale_1 + y;
 
     cairo_pattern_t *lin_pat = NULL;
     if (CONFIG_SOUNDCLOUD_STYLE) {
@@ -386,19 +398,17 @@ waveform_render_wave_default_values (cairo_t *cr_ctx,
     waveform_render_samples_loop (cr_ctx,
                                   samples,
                                   &render_func_1,
-                                  y_scale,
-                                  y_scale,
+                                  y_scale_1,
+                                  y_scale_2,
                                   x,
                                   y_center,
                                   width);
 
-    y_scale = height - y_scale;
-
     waveform_render_samples_loop_reverse (cr_ctx,
                                           samples,
                                           &render_func_2,
-                                          y_scale,
-                                          y_scale,
+                                          y_scale_1,
+                                          y_scale_2,
                                           x,
                                           y_center,
                                           width);

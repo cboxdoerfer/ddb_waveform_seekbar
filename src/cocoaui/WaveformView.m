@@ -162,6 +162,11 @@ drawChannelBars (CGContextRef ctx,
         double px = rect.origin.x + x + 0.5;
         double y1 = y_center - sample_value_scale ((float)s1, (float)y_scale_1, CONFIG_LOG_ENABLED);
         double y2 = y_center - sample_value_scale ((float)s2, (float)y_scale_2, CONFIG_LOG_ENABLED);
+        if (!isRMS && fabs (y2 - y1) < 1.0) {
+            double mid = 0.5 * (y1 + y2);
+            y1 = mid - 0.5;
+            y2 = mid + 0.5;
+        }
         CGContextMoveToPoint (ctx, px, y1);
         CGContextAddLineToPoint (ctx, px, y2);
     }
@@ -199,14 +204,24 @@ drawChannelSpikes (CGContextRef ctx,
     CGContextBeginPath (ctx);
     CGContextMoveToPoint (ctx, rect.origin.x, y_center);
     for (int x = 0; x < width_i; x++) {
-        double s = isRMS ? samples[x].rms : samples[x].max;
-        double py = y_center - sample_value_scale ((float)s, (float)y_scale_1, CONFIG_LOG_ENABLED);
-        CGContextAddLineToPoint (ctx, rect.origin.x + x, py);
+        double s1 = isRMS ? samples[x].rms : samples[x].max;
+        double s2 = isRMS ? -samples[x].rms : samples[x].min;
+        double y1 = y_center - sample_value_scale ((float)s1, (float)y_scale_1, CONFIG_LOG_ENABLED);
+        double y2 = y_center - sample_value_scale ((float)s2, (float)y_scale_2, CONFIG_LOG_ENABLED);
+        if (!isRMS && CONFIG_FILL_WAVEFORM && fabs (y2 - y1) < 1.0) {
+            y1 = 0.5 * (y1 + y2) - 0.5;
+        }
+        CGContextAddLineToPoint (ctx, rect.origin.x + x, y1);
     }
     for (int x = width_i - 1; x >= 0; x--) {
-        double s = isRMS ? -samples[x].rms : samples[x].min;
-        double py = y_center - sample_value_scale ((float)s, (float)y_scale_2, CONFIG_LOG_ENABLED);
-        CGContextAddLineToPoint (ctx, rect.origin.x + x, py);
+        double s1 = isRMS ? samples[x].rms : samples[x].max;
+        double s2 = isRMS ? -samples[x].rms : samples[x].min;
+        double y1 = y_center - sample_value_scale ((float)s1, (float)y_scale_1, CONFIG_LOG_ENABLED);
+        double y2 = y_center - sample_value_scale ((float)s2, (float)y_scale_2, CONFIG_LOG_ENABLED);
+        if (!isRMS && CONFIG_FILL_WAVEFORM && fabs (y2 - y1) < 1.0) {
+            y2 = 0.5 * (y1 + y2) + 0.5;
+        }
+        CGContextAddLineToPoint (ctx, rect.origin.x + x, y2);
     }
 
     if (!CONFIG_FILL_WAVEFORM) {
