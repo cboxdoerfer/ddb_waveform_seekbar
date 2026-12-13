@@ -86,3 +86,29 @@ TEST(RenderDataTest, LogScaleClampsOvershootToUnitRange) {
     EXPECT_FLOAT_EQ(sample_log_scale(2.5f), 1.0f);
     EXPECT_FLOAT_EQ(sample_log_scale(-2.5f), -1.0f);
 }
+
+TEST(RenderDataTest, DownsamplingDoesNotDoubleCountBoundaryBuckets) {
+    // 10 buckets, 1 channel, downsampled into width = 4 (2.5 buckets per pixel).
+    // Put a single impulse at bucket 2 (boundary of x=0 [0,2.5) and x=1 [2.5,5.0))
+    // and another impulse at the last bucket 9.
+    std::vector<short> raw(10 * 3, 0);
+    raw[2 * 3 + 0] = 1000;
+    raw[2 * 3 + 1] = -1000;
+    raw[2 * 3 + 2] = 1000;
+    raw[9 * 3 + 0] = 800;
+    raw[9 * 3 + 1] = -800;
+    raw[9 * 3 + 2] = 800;
+
+    wavedata_t wd = { nullptr, raw.data(), raw.size(), 1 };
+    waveform_data_render_t *ctx = waveform_render_data_build(&wd, 4, false);
+    ASSERT_NE(ctx, nullptr);
+
+    // Bucket 2 must belong only to x=1, not leak into x=0
+    EXPECT_FLOAT_EQ(ctx->samples[0][0].max, 0.0f);
+    EXPECT_FLOAT_EQ(ctx->samples[0][1].max, 1.0f);
+    EXPECT_FLOAT_EQ(ctx->samples[0][2].max, 0.0f);
+    // Final bucket 9 must be included in x=3
+    EXPECT_NEAR(ctx->samples[0][3].max, 0.8f, 1e-3f);
+
+    waveform_data_render_free(ctx);
+}
