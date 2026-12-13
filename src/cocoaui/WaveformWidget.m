@@ -365,13 +365,13 @@ cocoa_decode_thread (void *user_data)
         wavedata_t *wavedata = calloc (1, sizeof (wavedata_t));
         wavedata->data = calloc (_maxBufferLen, sizeof (short));
 
-        waveform_generate_wavedata (it,
-                                    wavedata,
-                                    _maxBufferLen,
-                                    cocoa_progress_cb,
-                                    cocoa_cancel_cb,
-                                    (__bridge void *)self);
-        if (CONFIG_CACHE_ENABLED && ![self isDestroying]) {
+        bool ok = waveform_generate_wavedata (it,
+                                              wavedata,
+                                              _maxBufferLen,
+                                              cocoa_progress_cb,
+                                              cocoa_cancel_cb,
+                                              (__bridge void *)self);
+        if (ok && CONFIG_CACHE_ENABLED && ![self isDestroying]) {
             waveform_db_cache_write (it, wavedata);
         }
         queue_pop (uri);

@@ -708,8 +708,8 @@ waveform_get_wavedata (gpointer user_data)
         memset (wavedata->data, 0, sizeof (short) * w->max_buffer_len);
         wavedata->fname = NULL;
 
-        waveform_generate_wavedata (it, wavedata, w->max_buffer_len, waveform_gtk_progress_cb, waveform_gtk_cancel_cb, w);
-        if (CONFIG_CACHE_ENABLED) {
+        bool ok = waveform_generate_wavedata (it, wavedata, w->max_buffer_len, waveform_gtk_progress_cb, waveform_gtk_cancel_cb, w);
+        if (ok && CONFIG_CACHE_ENABLED) {
             waveform_db_cache_write (it, wavedata);
         }
         queue_pop (uri);

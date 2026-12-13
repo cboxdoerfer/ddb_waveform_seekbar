@@ -280,6 +280,7 @@ waveform_generate_wavedata (DB_playItem_t *it,
     DB_fileinfo_t *fileinfo = NULL;
     float *data = NULL;
     float *buffer = NULL;
+    bool ok = false;
 
     deadbeef->pl_lock ();
     const char *dec_meta = deadbeef->pl_find_meta_raw (it, ":DECODER");
@@ -357,8 +358,10 @@ waveform_generate_wavedata (DB_playItem_t *it,
             int eof = 0;
             int counter = 0;
             int64_t bucket_idx = 0;
+            bool was_cancelled = false;
             while (!eof) {
                 if (cancel_cb && cancel_cb (user_data)) {
+                    was_cancelled = true;
                     break;
                 }
                 if ((size_t)(counter + out_channels * WAVEFORM_VALUES_PER_SAMPLE) > max_buffer_len) {
@@ -426,7 +429,11 @@ waveform_generate_wavedata (DB_playItem_t *it,
                     frames_read += n_samples;
                 }
 
-                if (cancelled || frames_read <= 0) {
+                if (cancelled) {
+                    was_cancelled = true;
+                    break;
+                }
+                if (frames_read <= 0) {
                     break;
                 }
 
@@ -454,12 +461,15 @@ waveform_generate_wavedata (DB_playItem_t *it,
                 update_counter++;
             }
 
-            deadbeef->pl_lock ();
-            const char *meta_uri = deadbeef->pl_find_meta_raw (it, ":URI");
-            wavedata->fname = meta_uri ? strdup (meta_uri) : NULL;
-            deadbeef->pl_unlock ();
-            wavedata->data_len = (size_t)counter;
-            wavedata->channels = out_channels;
+            if (!was_cancelled && counter > 0) {
+                deadbeef->pl_lock ();
+                const char *meta_uri = deadbeef->pl_find_meta_raw (it, ":URI");
+                wavedata->fname = meta_uri ? strdup (meta_uri) : NULL;
+                deadbeef->pl_unlock ();
+                wavedata->data_len = (size_t)counter;
+                wavedata->channels = out_channels;
+                ok = true;
+            }
         }
     }
 
@@ -474,5 +484,5 @@ out:
         dec->free (fileinfo);
     }
 
-    return true;
+    return ok;
 }

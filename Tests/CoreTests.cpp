@@ -108,3 +108,32 @@ TEST(CoreTest, GenerateWavedataProducesExactBucketCountWithoutDrift) {
     EXPECT_EQ(wd.data[wd.data_len - 3], 900);
     free(wd.fname);
 }
+
+static bool always_cancel_cb(void *user_data) {
+    (void)user_data;
+    return true;
+}
+
+TEST(CoreTest, GenerateWavedataReturnsFalseOnInitFailureAndCancellation) {
+    ddb_stub_reset();
+    CONFIG_NUM_SAMPLES = 2048;
+
+    const size_t max_buf = WAVEFORM_MAX_SAMPLES * WAVEFORM_VALUES_PER_SAMPLE * WAVEFORM_MAX_CHANNELS;
+    std::vector<short> out_buf(max_buf, 0);
+    std::vector<float> pcm(4096, 0.5f);
+    DB_playItem_t *dummy = (DB_playItem_t *)0x1;
+
+    // Decoder init failure
+    ddb_stub_set_mock_pcm(pcm.data(), pcm.size(), 1, 44100, 1.0f, 0, 1);
+    wavedata_t wd_fail = { nullptr, out_buf.data(), 0, 0 };
+    EXPECT_FALSE(waveform_generate_wavedata(dummy, &wd_fail, max_buf, nullptr, nullptr, nullptr));
+    EXPECT_EQ(wd_fail.data_len, 0u);
+    EXPECT_EQ(wd_fail.fname, nullptr);
+
+    // Cancelled decode
+    ddb_stub_set_mock_pcm(pcm.data(), pcm.size(), 1, 44100, 1.0f, 0, 0);
+    wavedata_t wd_cancel = { nullptr, out_buf.data(), 0, 0 };
+    EXPECT_FALSE(waveform_generate_wavedata(dummy, &wd_cancel, max_buf, nullptr, always_cancel_cb, nullptr));
+    EXPECT_EQ(wd_cancel.data_len, 0u);
+    EXPECT_EQ(wd_cancel.fname, nullptr);
+}
