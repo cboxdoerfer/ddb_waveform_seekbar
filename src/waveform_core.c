@@ -1,6 +1,7 @@
 #include <errno.h>
 #include <limits.h>
 #include <math.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -313,29 +314,31 @@ waveform_generate_wavedata (DB_playItem_t *it,
                 goto out;
             }
             const int num_updates = MAX (1, (int)(floorf (duration) / 30));
-            const int update_after_nsamples = (int)(width / num_updates);
+            const int update_after_nsamples = MAX (1, (int)(width / num_updates));
             const int bytes_per_sample = fileinfo->fmt.bps / 8;
             const int samplesize = fileinfo->fmt.channels * bytes_per_sample;
             if (samplesize <= 0 || fileinfo->fmt.channels <= 0 || fileinfo->fmt.samplerate <= 0) {
                 goto out;
             }
-            const int nsamples_per_channel = (int)floorf (duration * (float)fileinfo->fmt.samplerate);
-            const int samples_per_buf = MAX (1, (int)ceilf ((float)nsamples_per_channel / (float)width));
-            const int max_samples_per_buf = 1 + samples_per_buf;
+            const int64_t nsamples_per_channel = (int64_t)llround ((double)duration * (double)fileinfo->fmt.samplerate);
+            const double samples_per_bucket = (nsamples_per_channel > 0 && width > 0)
+                ? ((double)nsamples_per_channel / width)
+                : 1.0;
+            const int chunk_frames = 4096;
             const int out_channels = MIN (fileinfo->fmt.channels, WAVEFORM_MAX_CHANNELS);
 
             if (progress_cb) {
                 progress_cb (user_data, NULL, 0, out_channels, true);
             }
 
-            const size_t data_floats = (size_t)max_samples_per_buf * (size_t)fileinfo->fmt.channels;
+            const size_t data_floats = (size_t)chunk_frames * (size_t)fileinfo->fmt.channels;
             data = calloc (data_floats, sizeof (float));
             if (!data) {
                 trace ("waveform: out of memory.\n");
                 goto out;
             }
 
-            const size_t buffer_bytes = (size_t)max_samples_per_buf * (size_t)samplesize;
+            const size_t buffer_bytes = (size_t)chunk_frames * (size_t)samplesize;
             buffer = calloc (1, buffer_bytes);
             if (!buffer) {
                 trace ("waveform: out of memory.\n");
@@ -353,71 +356,88 @@ waveform_generate_wavedata (DB_playItem_t *it,
             int update_counter = 0;
             int eof = 0;
             int counter = 0;
-            const long buffer_len = (long)samples_per_buf * samplesize;
+            int64_t bucket_idx = 0;
             while (!eof) {
                 if (cancel_cb && cancel_cb (user_data)) {
                     break;
                 }
-                long sz = 0;
-                bool cancelled = false;
-                while (sz < buffer_len) {
-                    if (cancel_cb && cancel_cb (user_data)) {
-                        cancelled = true;
-                        break;
-                    }
-                    int r = dec->read (fileinfo, (char *)buffer + sz, (int)(buffer_len - sz));
-                    if (r <= 0) {
-                        eof = 1;
-                        break;
-                    }
-                    sz += r;
-                }
-                if (cancelled || sz <= 0) {
+                if ((size_t)(counter + out_channels * WAVEFORM_VALUES_PER_SAMPLE) > max_buffer_len) {
                     break;
                 }
 
-                deadbeef->pcm_convert (&fileinfo->fmt, (char *)buffer, &out_fmt, (char *)data, (int)sz);
+                int64_t bucket_frames = 1;
+                if (samples_per_bucket > 1.0) {
+                    int64_t start_frame = (int64_t)llround ((double)bucket_idx * samples_per_bucket);
+                    int64_t end_frame = (int64_t)llround ((double)(bucket_idx + 1) * samples_per_bucket);
+                    bucket_frames = MAX (1, end_frame - start_frame);
+                }
 
-                int sample;
-                float min, max, rms;
-                int n_samples = (int)(sz / samplesize);
-                if (n_samples <= 0) {
+                float ch_min[WAVEFORM_MAX_CHANNELS];
+                float ch_max[WAVEFORM_MAX_CHANNELS];
+                double ch_rms[WAVEFORM_MAX_CHANNELS];
+                for (int ch = 0; ch < out_channels; ch++) {
+                    ch_min[ch] = 1.0f;
+                    ch_max[ch] = -1.0f;
+                    ch_rms[ch] = 0.0;
+                }
+
+                int64_t frames_read = 0;
+                bool cancelled = false;
+                while (frames_read < bucket_frames && !eof) {
+                    int64_t want_frames = MIN (bucket_frames - frames_read, (int64_t)chunk_frames);
+                    long want_bytes = (long)want_frames * samplesize;
+                    long sz = 0;
+                    while (sz < want_bytes) {
+                        if (cancel_cb && cancel_cb (user_data)) {
+                            cancelled = true;
+                            break;
+                        }
+                        int r = dec->read (fileinfo, (char *)buffer + sz, (int)(want_bytes - sz));
+                        if (r <= 0) {
+                            eof = 1;
+                            break;
+                        }
+                        sz += r;
+                    }
+                    if (cancelled || sz <= 0) {
+                        break;
+                    }
+
+                    int n_samples = (int)(sz / samplesize);
+                    if (n_samples <= 0) {
+                        break;
+                    }
+
+                    deadbeef->pcm_convert (&fileinfo->fmt, (char *)buffer, &out_fmt, (char *)data, n_samples * samplesize);
+
+                    for (int ch = 0; ch < out_channels; ch++) {
+                        for (int sample = 0; sample < n_samples; sample++) {
+                            size_t idx = (size_t)sample * (size_t)fileinfo->fmt.channels + (size_t)ch;
+                            if (idx >= data_floats) {
+                                fprintf (stderr, "index error!\n");
+                                break;
+                            }
+                            const float sample_val = data[idx];
+                            ch_max[ch] = MAX (ch_max[ch], sample_val);
+                            ch_min[ch] = MIN (ch_min[ch], sample_val);
+                            ch_rms[ch] += (double)sample_val * (double)sample_val;
+                        }
+                    }
+                    frames_read += n_samples;
+                }
+
+                if (cancelled || frames_read <= 0) {
                     break;
                 }
 
                 for (int ch = 0; ch < out_channels; ch++) {
-                    if ((size_t)(counter + WAVEFORM_VALUES_PER_SAMPLE) > max_buffer_len) {
-                        eof = 1;
-                        break;
-                    }
-                    min = 1.0f;
-                    max = -1.0f;
-                    rms = 0.0f;
-                    for (sample = 0; sample < n_samples; sample++) {
-                        size_t idx = (size_t)sample * (size_t)fileinfo->fmt.channels + (size_t)ch;
-                        if (idx >= data_floats) {
-                            fprintf (stderr, "index error!\n");
-                            break;
-                        }
-                        const float sample_val = data[idx];
-                        max = MAX (max, sample_val);
-                        min = MIN (min, sample_val);
-                        rms += (sample_val * sample_val);
-                    }
-                    if (sample > 0) {
-                        rms /= sample;
-                        rms = sqrtf (rms);
-                    }
-                    else {
-                        max = 0.0f;
-                        min = 0.0f;
-                        rms = 0.0f;
-                    }
-                    wavedata->data[counter] = (short)(max * 1000);
-                    wavedata->data[counter + 1] = (short)(min * 1000);
+                    float rms = (float)sqrt (ch_rms[ch] / (double)frames_read);
+                    wavedata->data[counter] = (short)(ch_max[ch] * 1000);
+                    wavedata->data[counter + 1] = (short)(ch_min[ch] * 1000);
                     wavedata->data[counter + 2] = (short)(rms * 1000);
                     counter += WAVEFORM_VALUES_PER_SAMPLE;
                 }
+                bucket_idx++;
 
                 if (update_counter == update_after_nsamples) {
                     if (progress_cb) {

@@ -84,3 +84,27 @@ TEST(CoreTest, GenerateWavedataHandlesShortDecoderReads) {
     EXPECT_EQ(wd.data[wd.data_len - 3], 500);
     free(wd.fname);
 }
+
+TEST(CoreTest, GenerateWavedataProducesExactBucketCountWithoutDrift) {
+    ddb_stub_reset();
+    CONFIG_NUM_SAMPLES = 2048;
+
+    // 4410 frames (0.1s @ 44100 Hz): 4410 / 2048 = 2.1533 frames/bucket.
+    // With ceilf(2.1533) = 3, the old algorithm produced only 1470 buckets.
+    const size_t total_frames = 4410;
+    std::vector<float> pcm(total_frames, 0.25f);
+    pcm[total_frames - 1] = 0.9f;
+    ddb_stub_set_mock_pcm(pcm.data(), total_frames, 1, 44100, 0.1f, 0, 0);
+
+    const size_t max_buf = WAVEFORM_MAX_SAMPLES * WAVEFORM_VALUES_PER_SAMPLE * WAVEFORM_MAX_CHANNELS;
+    std::vector<short> out_buf(max_buf, 0);
+    wavedata_t wd = { nullptr, out_buf.data(), 0, 0 };
+    DB_playItem_t *dummy = (DB_playItem_t *)0x1;
+
+    EXPECT_TRUE(waveform_generate_wavedata(dummy, &wd, max_buf, nullptr, nullptr, nullptr));
+    EXPECT_EQ(wd.channels, 1);
+    EXPECT_EQ(wd.data_len, 2048u * WAVEFORM_VALUES_PER_SAMPLE);
+    // Final bucket must contain the last sample (0.9)
+    EXPECT_EQ(wd.data[wd.data_len - 3], 900);
+    free(wd.fname);
+}
