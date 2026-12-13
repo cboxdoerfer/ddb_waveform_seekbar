@@ -453,7 +453,10 @@ drawChannelSpikes (CGContextRef ctx,
         char time_text[100] = "";
         ruler_format_time (time_text, sizeof (time_text), &res->value, i);
         NSString *label = [NSString stringWithUTF8String:time_text];
+        CGContextSaveGState (ctx);
+        CGContextSetShouldAntialias (ctx, true);
         [label drawAtPoint:NSMakePoint (x + RULER_TEXT_MARKER_SPACING, text_y) withAttributes:attrs];
+        CGContextRestoreGState (ctx);
     }
 
     // Sub-markers after last label
