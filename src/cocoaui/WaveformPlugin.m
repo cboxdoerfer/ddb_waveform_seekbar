@@ -1,5 +1,5 @@
 #import <Cocoa/Cocoa.h>
-#import <cocoaui_api.h>
+#import <deadbeef/cocoaui_api.h>
 
 #include <deadbeef/deadbeef.h>
 #include "config.h"

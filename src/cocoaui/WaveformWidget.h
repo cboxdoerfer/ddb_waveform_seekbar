@@ -1,7 +1,7 @@
 #pragma once
 
 #import <Cocoa/Cocoa.h>
-#import <cocoaui_api.h>
+#import <deadbeef/cocoaui_api.h>
 
 NS_ASSUME_NONNULL_BEGIN
 

@@ -9,10 +9,9 @@ CXX=clang++
 INCLUDE=-I external/googletest/googletest \
 	-I external/googletest/googletest/include \
 	-I external/googletest/googlemock/include \
-	-I src \
-	-I ../deadbeef/include
+	-I src
 
-CFLAGS=-O2 -gdwarf $(INCLUDE) \
+override CFLAGS+=-O2 -gdwarf $(INCLUDE) \
 	-D_GNU_SOURCE \
 	-DXCTEST \
 	-DGOOGLETEST_STATIC

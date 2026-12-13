@@ -34,11 +34,7 @@
 #include <fcntl.h>
 #include <gtk/gtk.h>
 #include <deadbeef/deadbeef.h>
-#if defined(__has_include) && __has_include(<deadbeef/gtkui_api.h>)
 #include <deadbeef/gtkui_api.h>
-#else
-#include <gtkui_api.h>
-#endif
 
 #include "support.h"
 #include "cache.h"
