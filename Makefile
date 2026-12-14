@@ -36,15 +36,16 @@ GTK3_LIBS?=`pkg-config --libs gtk+-3.0`
 SQLITE_LIBS?=-lsqlite3
 
 CC?=gcc
-CFLAGS+=-Wall -O2 -g -fPIC -std=c99 -D_GNU_SOURCE
-LDFLAGS+=-shared
+override CFLAGS+=-Wall -O2 -fPIC -std=c99 -D_GNU_SOURCE -Isrc -Isrc/gtkui
+override LDFLAGS+=-shared
 
 GTK2_DIR?=gtk2
 GTK3_DIR?=gtk3
 
-SOURCES?=$(wildcard *.c)
-OBJ_GTK2?=$(patsubst %.c, $(GTK2_DIR)/%.o, $(SOURCES))
-OBJ_GTK3?=$(patsubst %.c, $(GTK3_DIR)/%.o, $(SOURCES))
+SOURCES?=$(wildcard src/*.c src/gtkui/*.c)
+VPATH=src src/gtkui
+OBJ_GTK2?=$(addprefix $(GTK2_DIR)/, $(notdir $(patsubst %.c, %.o, $(SOURCES))))
+OBJ_GTK3?=$(addprefix $(GTK3_DIR)/, $(notdir $(patsubst %.c, %.o, $(SOURCES))))
 
 define compile
 	$(CC) $(CFLAGS) $1 $2 $< -c -o $@
@@ -56,12 +57,12 @@ define compile_debug
 endef
 
 define link
-	$(CC) $(LDFLAGS) $1 $2 $3 -o $@
+	$(CC) $(CFLAGS) $(LDFLAGS) $1 $2 $3 -lpthread -lm -o $@
 endef
 
 define link_debug
-	echo $(CC) $(LDFLAGS) $1 $2 $3 -o $@
-	$(CC) $(LDFLAGS) $1 $2 $3 -o $@
+	echo $(CC) $(CFLAGS) $(LDFLAGS) $1 $2 $3 -lpthread -lm -o $@
+	$(CC) $(CFLAGS) $(LDFLAGS) $1 $2 $3 -lpthread -lm -o $@
 endef
 
 # Builds both GTK+2 and GTK+3 versions of the plugin.

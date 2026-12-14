@@ -1,0 +1,778 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000010000000000000001 /* cache.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000001 /* cache.c */; };
+		A10000020000000000000001 /* config.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000030000000000000001 /* config.c */; };
+		A10000030000000000000001 /* config_dialog.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000050000000000000001 /* config_dialog.c */; };
+		A10000050000000000000001 /* render.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000090000000000000001 /* render.c */; };
+		A10000060000000000000001 /* ruler.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000B0000000000000001 /* ruler.c */; };
+		A10000070000000000000001 /* support.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000D0000000000000001 /* support.c */; };
+		A10000080000000000000001 /* utils.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000F0000000000000001 /* utils.c */; };
+		A10000090000000000000001 /* waveform.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000110000000000000001 /* waveform.c */; };
+		A100000A0000000000000001 /* waveform_render_data.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000130000000000000001 /* waveform_render_data.c */; };
+		A100000B0000000000000001 /* ruler_scale.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000150000000000000001 /* ruler_scale.c */; };
+		A100000C0000000000000001 /* waveform_core.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000170000000000000001 /* waveform_core.c */; };
+		A20000010000000000000001 /* cache.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000001 /* cache.c */; };
+		A20000020000000000000001 /* config.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000030000000000000001 /* config.c */; };
+		A20000030000000000000001 /* config_dialog.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000050000000000000001 /* config_dialog.c */; };
+		A20000050000000000000001 /* render.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000090000000000000001 /* render.c */; };
+		A20000060000000000000001 /* ruler.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000B0000000000000001 /* ruler.c */; };
+		A20000070000000000000001 /* support.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000D0000000000000001 /* support.c */; };
+		A20000080000000000000001 /* utils.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000F0000000000000001 /* utils.c */; };
+		A20000090000000000000001 /* waveform.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000110000000000000001 /* waveform.c */; };
+		A200000A0000000000000001 /* waveform_render_data.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000130000000000000001 /* waveform_render_data.c */; };
+		A200000B0000000000000001 /* ruler_scale.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000150000000000000001 /* ruler_scale.c */; };
+		A200000C0000000000000001 /* waveform_core.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000170000000000000001 /* waveform_core.c */; };
+		A30000010000000000000001 /* GTMGoogleTestRunner.mm in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000001 /* GTMGoogleTestRunner.mm */; };
+		A30000020000000000000001 /* gtest-all.cc in Sources */ = {isa = PBXBuildFile; fileRef = B20000020000000000000001 /* gtest-all.cc */; };
+		A30000030000000000000001 /* CacheTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B20000030000000000000001 /* CacheTests.cpp */; };
+		A30000040000000000000001 /* cache.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000001 /* cache.c */; };
+		A30000050000000000000001 /* UtilsTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B20000060000000000000001 /* UtilsTests.cpp */; };
+		A30000060000000000000001 /* RenderDataTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B20000070000000000000001 /* RenderDataTests.cpp */; };
+		A30000070000000000000001 /* ddb_stub.c in Sources */ = {isa = PBXBuildFile; fileRef = B20000080000000000000001 /* ddb_stub.c */; };
+		A30000080000000000000001 /* utils.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000F0000000000000001 /* utils.c */; };
+		A30000090000000000000001 /* waveform_render_data.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000130000000000000001 /* waveform_render_data.c */; };
+		A300000A0000000000000001 /* config.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000030000000000000001 /* config.c */; };
+		A300000B0000000000000001 /* ruler_scale.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000150000000000000001 /* ruler_scale.c */; };
+		A300000C0000000000000001 /* waveform_core.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000170000000000000001 /* waveform_core.c */; };
+		A300000D0000000000000001 /* ConfigTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B20000090000000000000001 /* ConfigTests.cpp */; };
+		A300000E0000000000000001 /* RulerScaleTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B200000A0000000000000001 /* RulerScaleTests.cpp */; };
+		A300000F0000000000000001 /* CoreTests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B200000B0000000000000001 /* CoreTests.cpp */; };
+		A40000010000000000000001 /* cache.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000001 /* cache.c */; };
+		A40000020000000000000001 /* config.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000030000000000000001 /* config.c */; };
+		A40000030000000000000001 /* ruler_scale.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000150000000000000001 /* ruler_scale.c */; };
+		A40000040000000000000001 /* utils.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000F0000000000000001 /* utils.c */; };
+		A40000050000000000000001 /* waveform_core.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000170000000000000001 /* waveform_core.c */; };
+		A40000060000000000000001 /* waveform_render_data.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000130000000000000001 /* waveform_render_data.c */; };
+		A40000070000000000000001 /* WaveformConfigViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = B50000020000000000000001 /* WaveformConfigViewController.m */; };
+		A40000080000000000000001 /* WaveformView.m in Sources */ = {isa = PBXBuildFile; fileRef = B50000040000000000000001 /* WaveformView.m */; };
+		A40000090000000000000001 /* WaveformWidget.m in Sources */ = {isa = PBXBuildFile; fileRef = B50000060000000000000001 /* WaveformWidget.m */; };
+		A400000A0000000000000001 /* WaveformPlugin.m in Sources */ = {isa = PBXBuildFile; fileRef = B50000070000000000000001 /* WaveformPlugin.m */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		B10000010000000000000001 /* cache.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = cache.c; sourceTree = "<group>"; };
+		B10000020000000000000001 /* cache.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = cache.h; sourceTree = "<group>"; };
+		B10000030000000000000001 /* config.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = config.c; sourceTree = "<group>"; };
+		B10000040000000000000001 /* config.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = config.h; sourceTree = "<group>"; };
+		B10000050000000000000001 /* config_dialog.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = config_dialog.c; sourceTree = "<group>"; };
+		B10000060000000000000001 /* config_dialog.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = config_dialog.h; sourceTree = "<group>"; };
+		B10000090000000000000001 /* render.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = render.c; sourceTree = "<group>"; };
+		B100000A0000000000000001 /* render.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = render.h; sourceTree = "<group>"; };
+		B100000B0000000000000001 /* ruler.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = ruler.c; sourceTree = "<group>"; };
+		B100000C0000000000000001 /* ruler.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ruler.h; sourceTree = "<group>"; };
+		B100000D0000000000000001 /* support.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = support.c; sourceTree = "<group>"; };
+		B100000E0000000000000001 /* support.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = support.h; sourceTree = "<group>"; };
+		B100000F0000000000000001 /* utils.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = utils.c; sourceTree = "<group>"; };
+		B10000100000000000000001 /* utils.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = utils.h; sourceTree = "<group>"; };
+		B10000110000000000000001 /* waveform.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = waveform.c; sourceTree = "<group>"; };
+		B10000120000000000000001 /* waveform.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = waveform.h; sourceTree = "<group>"; };
+		B10000130000000000000001 /* waveform_render_data.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = waveform_render_data.c; sourceTree = "<group>"; };
+		B10000140000000000000001 /* waveform_render_data.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = waveform_render_data.h; sourceTree = "<group>"; };
+		B10000150000000000000001 /* ruler_scale.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = ruler_scale.c; sourceTree = "<group>"; };
+		B10000160000000000000001 /* ruler_scale.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ruler_scale.h; sourceTree = "<group>"; };
+		B10000170000000000000001 /* waveform_core.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = waveform_core.c; sourceTree = "<group>"; };
+		B10000180000000000000001 /* waveform_core.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = waveform_core.h; sourceTree = "<group>"; };
+		B20000010000000000000001 /* GTMGoogleTestRunner.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = GTMGoogleTestRunner.mm; sourceTree = "<group>"; };
+		B20000020000000000000001 /* gtest-all.cc */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = "gtest-all.cc"; path = "external/googletest/googletest/src/gtest-all.cc"; sourceTree = SOURCE_ROOT; };
+		B20000030000000000000001 /* CacheTests.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CacheTests.cpp; sourceTree = "<group>"; };
+		B20000040000000000000001 /* gtest-runner.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "gtest-runner.cpp"; sourceTree = "<group>"; };
+		B20000050000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B20000060000000000000001 /* UtilsTests.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = UtilsTests.cpp; sourceTree = "<group>"; };
+		B20000070000000000000001 /* RenderDataTests.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = RenderDataTests.cpp; sourceTree = "<group>"; };
+		B20000080000000000000001 /* ddb_stub.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = ddb_stub.c; sourceTree = "<group>"; };
+		B20000090000000000000001 /* ConfigTests.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ConfigTests.cpp; sourceTree = "<group>"; };
+		B200000A0000000000000001 /* RulerScaleTests.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = RulerScaleTests.cpp; sourceTree = "<group>"; };
+		B200000B0000000000000001 /* CoreTests.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CoreTests.cpp; sourceTree = "<group>"; };
+		B200000C0000000000000001 /* ddb_stub.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ddb_stub.h; sourceTree = "<group>"; };
+		B30000010000000000000001 /* gtk2.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = gtk2.xcconfig; sourceTree = "<group>"; };
+		B30000020000000000000001 /* gtk3.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = gtk3.xcconfig; sourceTree = "<group>"; };
+		B40000010000000000000001 /* ddb_waveform_seekbar_gtk2.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = ddb_waveform_seekbar_gtk2.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
+		B40000020000000000000001 /* ddb_waveform_seekbar_gtk3.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = ddb_waveform_seekbar_gtk3.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
+		B40000030000000000000001 /* Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B40000040000000000000001 /* ddb_waveform_seekbar_cocoa.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = ddb_waveform_seekbar_cocoa.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
+		B50000010000000000000001 /* WaveformConfigViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WaveformConfigViewController.h; sourceTree = "<group>"; };
+		B50000020000000000000001 /* WaveformConfigViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WaveformConfigViewController.m; sourceTree = "<group>"; };
+		B50000030000000000000001 /* WaveformView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WaveformView.h; sourceTree = "<group>"; };
+		B50000040000000000000001 /* WaveformView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WaveformView.m; sourceTree = "<group>"; };
+		B50000050000000000000001 /* WaveformWidget.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WaveformWidget.h; sourceTree = "<group>"; };
+		B50000060000000000000001 /* WaveformWidget.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WaveformWidget.m; sourceTree = "<group>"; };
+		B50000070000000000000001 /* WaveformPlugin.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WaveformPlugin.m; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		C10000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C10000020000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C10000030000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C10000040000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		D10000010000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				D10000020000000000000001 /* src */,
+				D10000030000000000000001 /* Tests */,
+				D10000050000000000000001 /* xcodeconfig */,
+				D10000060000000000000001 /* external */,
+				D10000070000000000000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D10000020000000000000001 /* src */ = {
+			isa = PBXGroup;
+			children = (
+				D10000090000000000000001 /* cocoaui */,
+				D10000080000000000000001 /* gtkui */,
+				B10000010000000000000001 /* cache.c */,
+				B10000020000000000000001 /* cache.h */,
+				B10000030000000000000001 /* config.c */,
+				B10000040000000000000001 /* config.h */,
+				B100000F0000000000000001 /* utils.c */,
+				B10000100000000000000001 /* utils.h */,
+				B10000120000000000000001 /* waveform.h */,
+				B10000130000000000000001 /* waveform_render_data.c */,
+				B10000140000000000000001 /* waveform_render_data.h */,
+				B10000150000000000000001 /* ruler_scale.c */,
+				B10000160000000000000001 /* ruler_scale.h */,
+				B10000170000000000000001 /* waveform_core.c */,
+				B10000180000000000000001 /* waveform_core.h */,
+			);
+			path = src;
+			sourceTree = "<group>";
+		};
+		D10000030000000000000001 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				D10000040000000000000001 /* GoogleTestRunner */,
+				B20000030000000000000001 /* CacheTests.cpp */,
+				B20000060000000000000001 /* UtilsTests.cpp */,
+				B20000070000000000000001 /* RenderDataTests.cpp */,
+				B20000090000000000000001 /* ConfigTests.cpp */,
+				B200000A0000000000000001 /* RulerScaleTests.cpp */,
+				B200000B0000000000000001 /* CoreTests.cpp */,
+				B20000080000000000000001 /* ddb_stub.c */,
+				B200000C0000000000000001 /* ddb_stub.h */,
+				B20000040000000000000001 /* gtest-runner.cpp */,
+				B20000050000000000000001 /* Info.plist */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		D10000040000000000000001 /* GoogleTestRunner */ = {
+			isa = PBXGroup;
+			children = (
+				B20000010000000000000001 /* GTMGoogleTestRunner.mm */,
+			);
+			path = GoogleTestRunner;
+			sourceTree = "<group>";
+		};
+		D10000050000000000000001 /* xcodeconfig */ = {
+			isa = PBXGroup;
+			children = (
+				B30000010000000000000001 /* gtk2.xcconfig */,
+				B30000020000000000000001 /* gtk3.xcconfig */,
+			);
+			path = xcodeconfig;
+			sourceTree = "<group>";
+		};
+		D10000060000000000000001 /* external */ = {
+			isa = PBXGroup;
+			children = (
+				B20000020000000000000001 /* gtest-all.cc */,
+			);
+			name = external;
+			sourceTree = "<group>";
+		};
+		D10000070000000000000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B40000010000000000000001 /* ddb_waveform_seekbar_gtk2.dylib */,
+				B40000020000000000000001 /* ddb_waveform_seekbar_gtk3.dylib */,
+				B40000040000000000000001 /* ddb_waveform_seekbar_cocoa.dylib */,
+				B40000030000000000000001 /* Tests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D10000080000000000000001 /* gtkui */ = {
+			isa = PBXGroup;
+			children = (
+				B10000050000000000000001 /* config_dialog.c */,
+				B10000060000000000000001 /* config_dialog.h */,
+				B10000090000000000000001 /* render.c */,
+				B100000A0000000000000001 /* render.h */,
+				B100000B0000000000000001 /* ruler.c */,
+				B100000C0000000000000001 /* ruler.h */,
+				B100000D0000000000000001 /* support.c */,
+				B100000E0000000000000001 /* support.h */,
+				B10000110000000000000001 /* waveform.c */,
+			);
+			path = gtkui;
+			sourceTree = "<group>";
+		};
+		D10000090000000000000001 /* cocoaui */ = {
+			isa = PBXGroup;
+			children = (
+				B50000010000000000000001 /* WaveformConfigViewController.h */,
+				B50000020000000000000001 /* WaveformConfigViewController.m */,
+				B50000030000000000000001 /* WaveformView.h */,
+				B50000040000000000000001 /* WaveformView.m */,
+				B50000050000000000000001 /* WaveformWidget.h */,
+				B50000060000000000000001 /* WaveformWidget.m */,
+				B50000070000000000000001 /* WaveformPlugin.m */,
+			);
+			path = cocoaui;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		E10000010000000000000001 /* ddb_waveform_seekbar_gtk2 */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F10000020000000000000001 /* Build configuration list for PBXNativeTarget "ddb_waveform_seekbar_gtk2" */;
+			buildPhases = (
+				C20000010000000000000001 /* Sources */,
+				C10000010000000000000001 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ddb_waveform_seekbar_gtk2;
+			productName = ddb_waveform_seekbar_gtk2;
+			productReference = B40000010000000000000001 /* ddb_waveform_seekbar_gtk2.dylib */;
+			productType = "com.apple.product-type.library.dynamic";
+		};
+		E10000020000000000000001 /* ddb_waveform_seekbar_gtk3 */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F10000030000000000000001 /* Build configuration list for PBXNativeTarget "ddb_waveform_seekbar_gtk3" */;
+			buildPhases = (
+				C20000020000000000000001 /* Sources */,
+				C10000020000000000000001 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ddb_waveform_seekbar_gtk3;
+			productName = ddb_waveform_seekbar_gtk3;
+			productReference = B40000020000000000000001 /* ddb_waveform_seekbar_gtk3.dylib */;
+			productType = "com.apple.product-type.library.dynamic";
+		};
+		E10000030000000000000001 /* Tests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F10000040000000000000001 /* Build configuration list for PBXNativeTarget "Tests" */;
+			buildPhases = (
+				C20000030000000000000001 /* Sources */,
+				C10000030000000000000001 /* Frameworks */,
+				C30000010000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Tests;
+			productName = Tests;
+			productReference = B40000030000000000000001 /* Tests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		E10000040000000000000001 /* ddb_waveform_seekbar_cocoa */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F10000050000000000000001 /* Build configuration list for PBXNativeTarget "ddb_waveform_seekbar_cocoa" */;
+			buildPhases = (
+				C20000040000000000000001 /* Sources */,
+				C10000040000000000000001 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ddb_waveform_seekbar_cocoa;
+			productName = ddb_waveform_seekbar_cocoa;
+			productReference = B40000040000000000000001 /* ddb_waveform_seekbar_cocoa.dylib */;
+			productType = "com.apple.product-type.library.dynamic";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		E00000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					E10000010000000000000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					E10000020000000000000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					E10000030000000000000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					E10000040000000000000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = F10000010000000000000001 /* Build configuration list for PBXProject "ddb_waveform_seekbar" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = D10000010000000000000001;
+			productRefGroup = D10000070000000000000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E10000010000000000000001 /* ddb_waveform_seekbar_gtk2 */,
+				E10000020000000000000001 /* ddb_waveform_seekbar_gtk3 */,
+				E10000040000000000000001 /* ddb_waveform_seekbar_cocoa */,
+				E10000030000000000000001 /* Tests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		C30000010000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		C20000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000010000000000000001 /* cache.c in Sources */,
+				A10000020000000000000001 /* config.c in Sources */,
+				A10000030000000000000001 /* config_dialog.c in Sources */,
+				A10000050000000000000001 /* render.c in Sources */,
+				A10000060000000000000001 /* ruler.c in Sources */,
+				A10000070000000000000001 /* support.c in Sources */,
+				A10000080000000000000001 /* utils.c in Sources */,
+				A10000090000000000000001 /* waveform.c in Sources */,
+				A100000A0000000000000001 /* waveform_render_data.c in Sources */,
+				A100000B0000000000000001 /* ruler_scale.c in Sources */,
+				A100000C0000000000000001 /* waveform_core.c in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C20000020000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A20000010000000000000001 /* cache.c in Sources */,
+				A20000020000000000000001 /* config.c in Sources */,
+				A20000030000000000000001 /* config_dialog.c in Sources */,
+				A20000050000000000000001 /* render.c in Sources */,
+				A20000060000000000000001 /* ruler.c in Sources */,
+				A20000070000000000000001 /* support.c in Sources */,
+				A20000080000000000000001 /* utils.c in Sources */,
+				A20000090000000000000001 /* waveform.c in Sources */,
+				A200000A0000000000000001 /* waveform_render_data.c in Sources */,
+				A200000B0000000000000001 /* ruler_scale.c in Sources */,
+				A200000C0000000000000001 /* waveform_core.c in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C20000030000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A30000010000000000000001 /* GTMGoogleTestRunner.mm in Sources */,
+				A30000020000000000000001 /* gtest-all.cc in Sources */,
+				A30000030000000000000001 /* CacheTests.cpp in Sources */,
+				A30000040000000000000001 /* cache.c in Sources */,
+				A30000050000000000000001 /* UtilsTests.cpp in Sources */,
+				A30000060000000000000001 /* RenderDataTests.cpp in Sources */,
+				A30000070000000000000001 /* ddb_stub.c in Sources */,
+				A30000080000000000000001 /* utils.c in Sources */,
+				A30000090000000000000001 /* waveform_render_data.c in Sources */,
+				A300000A0000000000000001 /* config.c in Sources */,
+				A300000B0000000000000001 /* ruler_scale.c in Sources */,
+				A300000C0000000000000001 /* waveform_core.c in Sources */,
+				A300000D0000000000000001 /* ConfigTests.cpp in Sources */,
+				A300000E0000000000000001 /* RulerScaleTests.cpp in Sources */,
+				A300000F0000000000000001 /* CoreTests.cpp in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C20000040000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A40000010000000000000001 /* cache.c in Sources */,
+				A40000020000000000000001 /* config.c in Sources */,
+				A40000030000000000000001 /* ruler_scale.c in Sources */,
+				A40000040000000000000001 /* utils.c in Sources */,
+				A40000050000000000000001 /* waveform_core.c in Sources */,
+				A40000060000000000000001 /* waveform_render_data.c in Sources */,
+				A40000070000000000000001 /* WaveformConfigViewController.m in Sources */,
+				A40000080000000000000001 /* WaveformView.m in Sources */,
+				A40000090000000000000001 /* WaveformWidget.m in Sources */,
+				A400000A0000000000000001 /* WaveformPlugin.m in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		F20000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu99;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"_GNU_SOURCE=1",
+					"$(inherited)",
+				);
+				HEADER_SEARCH_PATHS = /usr/local/include;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		F20000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu99;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"_GNU_SOURCE=1",
+					"$(inherited)",
+				);
+				HEADER_SEARCH_PATHS = /usr/local/include;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		F20000030000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B30000010000000000000001 /* gtk2.xcconfig */;
+			buildSettings = {
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				EXECUTABLE_PREFIX = "";
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/src",
+					"$(SRCROOT)/src/gtkui",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				OTHER_CFLAGS = "$(GTK2_CFLAGS)";
+				OTHER_LDFLAGS = (
+					"$(GTK2_LDFLAGS)",
+					"-lsqlite3",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		F20000040000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B30000010000000000000001 /* gtk2.xcconfig */;
+			buildSettings = {
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				EXECUTABLE_PREFIX = "";
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/src",
+					"$(SRCROOT)/src/gtkui",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				OTHER_CFLAGS = "$(GTK2_CFLAGS)";
+				OTHER_LDFLAGS = (
+					"$(GTK2_LDFLAGS)",
+					"-lsqlite3",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		F20000050000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B30000020000000000000001 /* gtk3.xcconfig */;
+			buildSettings = {
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				EXECUTABLE_PREFIX = "";
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/src",
+					"$(SRCROOT)/src/gtkui",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				OTHER_CFLAGS = "$(GTK3_CFLAGS)";
+				OTHER_LDFLAGS = (
+					"$(GTK3_LDFLAGS)",
+					"-lsqlite3",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		F20000060000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B30000020000000000000001 /* gtk3.xcconfig */;
+			buildSettings = {
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				EXECUTABLE_PREFIX = "";
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/src",
+					"$(SRCROOT)/src/gtkui",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				OTHER_CFLAGS = "$(GTK3_CFLAGS)";
+				OTHER_LDFLAGS = (
+					"$(GTK3_LDFLAGS)",
+					"-lsqlite3",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		F20000070000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COMBINE_HIDPI_IMAGES = YES;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(DEVELOPER_FRAMEWORKS_DIR)",
+					"$(inherited)",
+				);
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"XCTEST=1",
+					"GOOGLETEST_STATIC=1",
+					"$(inherited)",
+				);
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/external/googletest/googletest",
+					"$(SRCROOT)/external/googletest/googletest/include",
+					"$(SRCROOT)/external/googletest/googlemock/include",
+					"$(SRCROOT)/src",
+				);
+				INFOPLIST_FILE = Tests/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				OTHER_LDFLAGS = "-lsqlite3";
+				PRODUCT_BUNDLE_IDENTIFIER = "org.deadbeef.waveform-seekbar.Tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				WRAPPER_EXTENSION = xctest;
+			};
+			name = Debug;
+		};
+		F20000080000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COMBINE_HIDPI_IMAGES = YES;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(DEVELOPER_FRAMEWORKS_DIR)",
+					"$(inherited)",
+				);
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"XCTEST=1",
+					"GOOGLETEST_STATIC=1",
+					"$(inherited)",
+				);
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/external/googletest/googletest",
+					"$(SRCROOT)/external/googletest/googletest/include",
+					"$(SRCROOT)/external/googletest/googlemock/include",
+					"$(SRCROOT)/src",
+				);
+				INFOPLIST_FILE = Tests/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				OTHER_LDFLAGS = "-lsqlite3";
+				PRODUCT_BUNDLE_IDENTIFIER = "org.deadbeef.waveform-seekbar.Tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				WRAPPER_EXTENSION = xctest;
+			};
+			name = Release;
+		};
+		F20000090000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				EXECUTABLE_PREFIX = "";
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/src",
+					"$(SRCROOT)/src/cocoaui",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				OTHER_LDFLAGS = (
+					"-framework",
+					Cocoa,
+					"-lsqlite3",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		F200000A0000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				EXECUTABLE_PREFIX = "";
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/src",
+					"$(SRCROOT)/src/cocoaui",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				OTHER_LDFLAGS = (
+					"-framework",
+					Cocoa,
+					"-lsqlite3",
+				);
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		F10000010000000000000001 /* Build configuration list for PBXProject "ddb_waveform_seekbar" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F20000010000000000000001 /* Debug */,
+				F20000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F10000020000000000000001 /* Build configuration list for PBXNativeTarget "ddb_waveform_seekbar_gtk2" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F20000030000000000000001 /* Debug */,
+				F20000040000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F10000030000000000000001 /* Build configuration list for PBXNativeTarget "ddb_waveform_seekbar_gtk3" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F20000050000000000000001 /* Debug */,
+				F20000060000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F10000040000000000000001 /* Build configuration list for PBXNativeTarget "Tests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F20000070000000000000001 /* Debug */,
+				F20000080000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F10000050000000000000001 /* Build configuration list for PBXNativeTarget "ddb_waveform_seekbar_cocoa" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F20000090000000000000001 /* Debug */,
+				F200000A0000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = E00000010000000000000001 /* Project object */;
+}

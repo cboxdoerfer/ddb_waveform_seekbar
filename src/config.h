@@ -24,19 +24,19 @@
     Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 
-#pragma once 
+#pragma once
 
-#include <sys/types.h>
-#include <sys/stat.h>
-#include <stdlib.h>
-#include <string.h>
-#include <assert.h>
-#include <math.h>
-#include <fcntl.h>
-#include <gtk/gtk.h>
+#include <stdbool.h>
+#include <stdint.h>
 
 #include <deadbeef/deadbeef.h>
-#include "cache.h"
+
+typedef struct
+{
+    uint16_t red;
+    uint16_t green;
+    uint16_t blue;
+} waveform_rgb16_t;
 
 #define     CONFSTR_WF_LOG_ENABLED       "waveform.log_enabled"
 #define     CONFSTR_WF_MIX_TO_MONO       "waveform.mix_to_mono"
@@ -76,37 +76,39 @@
 #define     CONFSTR_WF_SCROLL_ENABLED    "waveform.scroll_enabled"
 #define     CONFSTR_WF_NUM_SAMPLES       "waveform.num_samples"
 
-extern gboolean CONFIG_LOG_ENABLED;
-extern gboolean CONFIG_MIX_TO_MONO;
-extern gboolean CONFIG_CACHE_ENABLED;
-extern gboolean CONFIG_SCROLL_ENABLED;
-extern gboolean CONFIG_DISPLAY_RMS;
-extern gboolean CONFIG_DISPLAY_RULER;
-extern gboolean CONFIG_SHADE_WAVEFORM;
-extern gboolean CONFIG_SOUNDCLOUD_STYLE;
-extern GdkColor CONFIG_BG_COLOR;
-extern GdkColor CONFIG_FG_COLOR;
-extern GdkColor CONFIG_PB_COLOR;
-extern GdkColor CONFIG_RLR_COLOR;
-extern GdkColor CONFIG_FG_RMS_COLOR;
-extern guint16  CONFIG_BG_ALPHA;
-extern guint16  CONFIG_FG_ALPHA;
-extern guint16  CONFIG_PB_ALPHA;
-extern guint16  CONFIG_RLR_ALPHA;
-extern guint16  CONFIG_FG_RMS_ALPHA;
-extern gint     CONFIG_RENDER_METHOD;
-extern gint     CONFIG_FILL_WAVEFORM;
-extern gint     CONFIG_BORDER_WIDTH;
-extern gint     CONFIG_CURSOR_WIDTH;
-extern gint     CONFIG_FONT_SIZE;
-extern gint     CONFIG_MAX_FILE_LENGTH;
-extern gint     CONFIG_NUM_SAMPLES;
-extern gint     CONFIG_REFRESH_INTERVAL;
-
+extern bool             CONFIG_LOG_ENABLED;
+extern bool             CONFIG_MIX_TO_MONO;
+extern bool             CONFIG_CACHE_ENABLED;
+extern bool             CONFIG_SCROLL_ENABLED;
+extern bool             CONFIG_DISPLAY_RMS;
+extern bool             CONFIG_DISPLAY_RULER;
+extern bool             CONFIG_SHADE_WAVEFORM;
+extern bool             CONFIG_SOUNDCLOUD_STYLE;
+extern waveform_rgb16_t CONFIG_BG_COLOR;
+extern waveform_rgb16_t CONFIG_FG_COLOR;
+extern waveform_rgb16_t CONFIG_PB_COLOR;
+extern waveform_rgb16_t CONFIG_RLR_COLOR;
+extern waveform_rgb16_t CONFIG_FG_RMS_COLOR;
+extern uint16_t         CONFIG_BG_ALPHA;
+extern uint16_t         CONFIG_FG_ALPHA;
+extern uint16_t         CONFIG_PB_ALPHA;
+extern uint16_t         CONFIG_RLR_ALPHA;
+extern uint16_t         CONFIG_FG_RMS_ALPHA;
+extern int              CONFIG_RENDER_METHOD;
+extern int              CONFIG_FILL_WAVEFORM;
+extern int              CONFIG_BORDER_WIDTH;
+extern int              CONFIG_CURSOR_WIDTH;
+extern int              CONFIG_FONT_SIZE;
+extern int              CONFIG_MAX_FILE_LENGTH;
+extern int              CONFIG_NUM_SAMPLES;
+extern int              CONFIG_REFRESH_INTERVAL;
 
 void
 save_config (void);
 
 void
 load_config (void);
+
+void
+reset_config (void);
 

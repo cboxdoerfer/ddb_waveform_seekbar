@@ -42,16 +42,12 @@
 #include "config_dialog.h"
 #include "utils.h"
 #include "waveform.h"
+#include "waveform_core.h"
 #include "render.h"
 #include "ruler.h"
 
 #define W_COLOR(X) (X)->r, (X)->g, (X)->b, (X)->a
 
-//#define M_PI (3.1415926535897932384626433832795029)
-// min, max, rms
-#define VALUES_PER_SAMPLE (3)
-#define MAX_CHANNELS (6)
-#define MAX_SAMPLES (4096)
 #define DISTANCE_THRESHOLD (100)
 
 
@@ -76,6 +72,13 @@ typedef struct
     GtkWidget *frame;
     guint drawtimer;
     guint resizetimer;
+    guint redraw_idle_id;
+    guint ruler_redraw_idle_id;
+    guint config_idle_id;
+    guint refresh_idle_id;
+    int destroying;
+    int active_jobs;
+    uintptr_t cond;
     wavedata_t *wave;
 
     waveform_colors_t colors;
@@ -120,75 +123,16 @@ waveform_draw (void *user_data, int shaded);
 static gboolean
 waveform_set_refresh_interval (void *user_data, int interval);
 
-static color_t
-waveform_color_contrast (color_t *color)
-{
-    // Counting the perceptive luminance - human eye favors green color...
-    double a = 1.0 - ( 2.0 * color->r + 3.0 * color->g + color->b) / 6.0;
-    if (a < 0.5)
-        a = 0.0; // bright colors - black font
-    else
-        a = 1.0; // dark colors - white font
+static void
+waveform_schedule_redraw (waveform_t *w);
 
-    color_t color_cont = {
-        .r = a,
-        .g = a,
-        .b = a,
-        .a = 1.0,
-    };
-    return color_cont;
-}
+static void
+waveform_schedule_ruler_redraw (waveform_t *w);
 
 static void
 waveform_colors_update (waveform_t *w)
 {
-    w->colors.fg = (color_t) {
-        CONFIG_FG_COLOR.red/65535.f,
-        CONFIG_FG_COLOR.green/65535.f,
-        CONFIG_FG_COLOR.blue/65535.f,
-        1.0
-    };
-    w->colors.bg = (color_t) {
-        CONFIG_BG_COLOR.red/65535.f,
-        CONFIG_BG_COLOR.green/65535.f,
-        CONFIG_BG_COLOR.blue/65535.f,
-        1.0
-    };
-    w->colors.rms = (color_t) {
-        CONFIG_FG_RMS_COLOR.red/65535.f,
-        CONFIG_FG_RMS_COLOR.green/65535.f,
-        CONFIG_FG_RMS_COLOR.blue/65535.f,
-        1.0
-    };
-
-    w->colors.pb = (color_t) {
-        CONFIG_PB_COLOR.red/65535.f,
-        CONFIG_PB_COLOR.green/65535.f,
-        CONFIG_PB_COLOR.blue/65535.f,
-        1.0
-    };
-
-    w->colors.rlr = (color_t) {
-        CONFIG_RLR_COLOR.red/65535.f,
-        CONFIG_RLR_COLOR.green/65535.f,
-        CONFIG_RLR_COLOR.blue/65535.f,
-        CONFIG_RLR_ALPHA/65535.f
-    };
-
-    w->colors.font = waveform_color_contrast (&w->colors.bg);
-    w->colors.font_pb = waveform_color_contrast (&w->colors.pb);
-
-    w->colors_shaded.fg = w->colors.pb;
-    w->colors_shaded.bg = w->colors.bg;
-    w->colors_shaded.pb = w->colors.pb;
-    w->colors_shaded.pb.a = CONFIG_PB_ALPHA/65535.f;
-
-    w->colors_shaded.rms = (color_t) {
-        0.8 * w->colors.pb.r,
-        0.8 * w->colors.pb.g,
-        0.8 * w->colors.pb.b,
-        1.0
-    };
+    waveform_colors_from_config (&w->colors, &w->colors_shaded);
 }
 
 static int
@@ -216,37 +160,9 @@ on_config_changed (void *widget)
     }
 
     waveform_set_refresh_interval (w, CONFIG_REFRESH_INTERVAL);
-    g_idle_add (waveform_redraw_cb, w);
-    g_idle_add (ruler_redraw_cb, w);
+    waveform_schedule_redraw (w);
+    waveform_schedule_ruler_redraw (w);
     return 0;
-}
-
-static void
-make_cache_dir (char *path, int size)
-{
-    const char *cache_dir = g_get_user_cache_dir ();
-    if (cache_dir) {
-        snprintf (path, size, "%s/deadbeef/waveform_seekbar", cache_dir);
-        g_mkdir_with_parents (path, 0755);
-    }
-}
-
-static char *
-waveform_format_uri (DB_playItem_t *it, const char *uri)
-{
-    if (!it || !uri) {
-        return NULL;
-    }
-    const int key_len = strlen (uri) + 10;
-    char *key = malloc (key_len);
-    if (deadbeef->pl_get_item_flags (it) & DDB_IS_SUBTRACK) {
-        int subtrack = deadbeef->pl_find_meta_int (it, ":TRACKNUM", 0);
-        snprintf (key, key_len, "%d%s", subtrack, uri);
-    }
-    else {
-        snprintf (key, key_len, "%s", uri);
-    }
-    return key;
 }
 
 enum BORDERS
@@ -308,11 +224,85 @@ waveform_draw_cairo_rectangle (cairo_t *cr, color_t *clr, waveform_rect_t *rect)
     cairo_fill (cr);
 }
 
+static void
+waveform_schedule_redraw (waveform_t *w)
+{
+    deadbeef->mutex_lock (w->mutex);
+    if (!w->destroying && !w->redraw_idle_id) {
+        w->redraw_idle_id = g_idle_add (waveform_redraw_cb, w);
+    }
+    deadbeef->mutex_unlock (w->mutex);
+}
+
+static void
+waveform_schedule_ruler_redraw (waveform_t *w)
+{
+    deadbeef->mutex_lock (w->mutex);
+    if (!w->destroying && !w->ruler_redraw_idle_id) {
+        w->ruler_redraw_idle_id = g_idle_add (ruler_redraw_cb, w);
+    }
+    deadbeef->mutex_unlock (w->mutex);
+}
+
+static gboolean
+config_changed_idle_cb (void *user_data)
+{
+    waveform_t *w = user_data;
+    deadbeef->mutex_lock (w->mutex);
+    w->config_idle_id = 0;
+    int destroying = w->destroying;
+    deadbeef->mutex_unlock (w->mutex);
+    if (!destroying) {
+        on_config_changed (w);
+    }
+    return FALSE;
+}
+
+static void
+waveform_schedule_config_changed (waveform_t *w)
+{
+    deadbeef->mutex_lock (w->mutex);
+    if (!w->destroying && !w->config_idle_id) {
+        w->config_idle_id = g_idle_add (config_changed_idle_cb, w);
+    }
+    deadbeef->mutex_unlock (w->mutex);
+}
+
+static gboolean
+refresh_interval_idle_cb (void *user_data)
+{
+    waveform_t *w = user_data;
+    deadbeef->mutex_lock (w->mutex);
+    w->refresh_idle_id = 0;
+    int destroying = w->destroying;
+    deadbeef->mutex_unlock (w->mutex);
+    if (!destroying) {
+        waveform_set_refresh_interval (w, CONFIG_REFRESH_INTERVAL);
+    }
+    return FALSE;
+}
+
+static void
+waveform_schedule_refresh_interval (waveform_t *w)
+{
+    deadbeef->mutex_lock (w->mutex);
+    if (!w->destroying && !w->refresh_idle_id) {
+        w->refresh_idle_id = g_idle_add (refresh_interval_idle_cb, w);
+    }
+    deadbeef->mutex_unlock (w->mutex);
+}
+
 static gboolean
 ruler_redraw_cb (void *user_data)
 {
     waveform_t *w = user_data;
-    gtk_widget_queue_draw (w->ruler);
+    deadbeef->mutex_lock (w->mutex);
+    w->ruler_redraw_idle_id = 0;
+    int destroying = w->destroying;
+    deadbeef->mutex_unlock (w->mutex);
+    if (!destroying) {
+        gtk_widget_queue_draw (w->ruler);
+    }
     return FALSE;
 }
 
@@ -332,6 +322,9 @@ waveform_draw_cb (void *user_data)
     const int height = a.height;
     const float dur = deadbeef->pl_get_item_duration (trk);
     deadbeef->pl_item_unref (trk);
+    if (dur <= 0.f || width <= 0 || height <= 0) {
+        return TRUE;
+    }
 
     const float pos = (deadbeef->streamer_get_playpos () * width)/ dur;
     if (pos < w->pos_last) {
@@ -351,6 +344,13 @@ static gboolean
 waveform_redraw_cb (void *user_data)
 {
     waveform_t *w = user_data;
+    deadbeef->mutex_lock (w->mutex);
+    w->redraw_idle_id = 0;
+    int destroying = w->destroying;
+    deadbeef->mutex_unlock (w->mutex);
+    if (destroying) {
+        return FALSE;
+    }
     if (w->resizetimer) {
         g_source_remove (w->resizetimer);
         w->resizetimer = 0;
@@ -388,50 +388,59 @@ waveform_draw_seeking_cursor (waveform_t *w, cairo_t *cr, float duration, wavefo
     };
     waveform_draw_cairo_rectangle (cr, &w->colors.pb, &cursor_rect);
 
-    if (w->seekbar_move_x != w->seekbar_move_x_clicked || w->seekbar_move_x_clicked == -1) {
-        w->seekbar_move_x_clicked = -1;
-
-        const float cur_time = CLAMP (w->seekbar_move_x * duration / rect->width, 0, duration);
-        const int hr = cur_time / 3600;
-        const int mn = (cur_time - hr * 3600)/60;
-        const int sc = cur_time - hr * 3600 - mn * 60;
-
-        char s[100] = "";
-        snprintf (s, sizeof (s), "%02d:%02d:%02d", hr, mn, sc);
-
-        cairo_set_source_rgba (cr, W_COLOR (&w->colors.pb));
-        cairo_set_font_size (cr, CONFIG_FONT_SIZE);
-        cairo_select_font_face (cr,
-                                "monospace",
-                                CAIRO_FONT_SLANT_NORMAL,
-                                CAIRO_FONT_WEIGHT_NORMAL);
-
-
-        cairo_text_extents_t text_size;
-        cairo_text_extents (cr, s, &text_size);
-
-        const double rec_padding = 5;
-        const double rec_padding_total = 2 * rec_padding;
-        const double rec_width = ceil (text_size.x_advance) + rec_padding_total;
-        const double rec_height = ceil (text_size.height) + rec_padding_total;
-        double rec_pos = ceil (seek_pos - rec_width);
-        double text_pos = rec_pos + rec_padding;
-
-        //uint8_t corners = CORNER_TOPLEFT | CORNER_BOTTOMLEFT;
-        uint8_t corners = CORNER_NONE;
-        if (seek_pos < rec_width) {
-            rec_pos = 0;
-            text_pos = rec_pos + rec_padding;
-            //corners = CORNER_TOPRIGHT | CORNER_BOTTOMRIGHT;
-        }
-
-
-        clearlooks_rounded_rectangle (cr, rec_pos, (rect->height - text_size.height - rec_padding_total)/2, rec_width, rec_height, 3, corners);
-        cairo_fill (cr);
-        cairo_move_to (cr, text_pos, (rect->height + text_size.height)/2);
-        cairo_set_source_rgba (cr, W_COLOR (&w->colors.font_pb));
-        cairo_show_text (cr, s);
+    if (rect->width <= 0 || duration <= 0.f) {
+        return;
     }
+
+    const float cur_time = CLAMP ((seek_pos - rect->x) * duration / rect->width, 0.f, duration);
+    const int total_sec = (int)(cur_time + 0.5f);
+    const int hr = total_sec / 3600;
+    const int mn = (total_sec % 3600) / 60;
+    const int sc = total_sec % 60;
+
+    char s[100] = "";
+    snprintf (s, sizeof (s), "%02d:%02d:%02d", hr, mn, sc);
+
+    cairo_save (cr);
+    cairo_set_font_size (cr, CONFIG_FONT_SIZE);
+    cairo_select_font_face (cr,
+                            "sans-serif",
+                            CAIRO_FONT_SLANT_NORMAL,
+                            CAIRO_FONT_WEIGHT_NORMAL);
+
+    cairo_text_extents_t text_size;
+    cairo_text_extents (cr, s, &text_size);
+
+    const double pad_x = 10.0;
+    const double pad_y = 4.0;
+    double rec_width = ceil (text_size.width) + 2.0 * pad_x;
+    double rec_height = ceil (text_size.height) + 2.0 * pad_y;
+    if (rec_width > rect->width) {
+        rec_width = rect->width;
+    }
+    if (rec_height > rect->height) {
+        rec_height = rect->height;
+    }
+
+    double rec_pos = floor (seek_pos - rec_width / 2.0);
+    if (rec_pos < rect->x) {
+        rec_pos = rect->x;
+    }
+    if (rec_pos + rec_width > rect->x + rect->width) {
+        rec_pos = rect->x + rect->width - rec_width;
+    }
+    double rec_y = floor (rect->y + (rect->height - rec_height) / 2.0);
+
+    cairo_set_source_rgba (cr, w->colors.pb.r, w->colors.pb.g, w->colors.pb.b, 0.8);
+    clearlooks_rounded_rectangle (cr, rec_pos, rec_y, rec_width, rec_height, 3, CORNER_ALL);
+    cairo_fill (cr);
+
+    double text_x = rec_pos + (rec_width - text_size.width) / 2.0 - text_size.x_bearing;
+    double text_y = rec_y + (rec_height - text_size.height) / 2.0 - text_size.y_bearing;
+    cairo_move_to (cr, text_x, text_y);
+    cairo_set_source_rgba (cr, W_COLOR (&w->colors.font_pb));
+    cairo_show_text (cr, s);
+    cairo_restore (cr);
 }
 
 static void
@@ -452,10 +461,14 @@ waveform_seekbar_draw (gpointer user_data, cairo_t *cr, waveform_rect_t *rect)
     const double height = rect->height;
 
     const float dur = deadbeef->pl_get_item_duration (trk);
-    const float pos = (deadbeef->streamer_get_playpos () * width)/ dur + left;
     int cursor_width = CONFIG_CURSOR_WIDTH;
 
-    if (!deadbeef->is_local_file (deadbeef->pl_find_meta_raw (trk, ":URI"))) {
+    deadbeef->pl_lock ();
+    const char *trk_uri = deadbeef->pl_find_meta_raw (trk, ":URI");
+    int is_local = trk_uri ? deadbeef->is_local_file (trk_uri) : 0;
+    deadbeef->pl_unlock ();
+
+    if (!is_local) {
         if (w->drawtimer) {
             g_source_remove (w->drawtimer);
             w->drawtimer = 0;
@@ -463,8 +476,9 @@ waveform_seekbar_draw (gpointer user_data, cairo_t *cr, waveform_rect_t *rect)
         waveform_draw_cairo_rectangle (cr, &w->colors.bg, rect);
         waveform_draw_text (cr, &w->colors, "Streaming...", width/2,height/2);
     }
-    else {
-        if (height != w->height || width != w->width) {
+    else if (dur > 0.f && width > 0 && height > 0) {
+        const float pos = (deadbeef->streamer_get_playpos () * width)/ dur + left;
+        if (w->width > 0 && w->height > 0 && (height != w->height || width != w->width)) {
             cairo_save (cr);
             cairo_translate (cr, 0, 0);
             cairo_scale (cr, width/w->width, height/w->height);
@@ -535,7 +549,9 @@ waveform_draw (void *user_data, int shaded)
     cairo_t *cr = cairo_create (surface);
     assert (cr != NULL);
 
+    deadbeef->mutex_lock (w->mutex);
     waveform_data_render_t *w_render_ctx = waveform_render_data_build (w->wave, width, CONFIG_MIX_TO_MONO);
+    deadbeef->mutex_unlock (w->mutex);
 
     // Draw background
     waveform_rect_t bg_rect = {
@@ -595,6 +611,9 @@ waveform_scale (void *user_data, cairo_t *cr, waveform_rect_t *rect)
 {
     waveform_t *w = user_data;
 
+    if (!w->surf || w->width <= 0 || w->height <= 0 || rect->width <= 0 || rect->height <= 0) {
+        return;
+    }
     if (rect->height != w->height || rect->width != w->width) {
         cairo_save (cr);
         cairo_translate (cr, rect->x, rect->y);
@@ -609,248 +628,50 @@ waveform_scale (void *user_data, cairo_t *cr, waveform_rect_t *rect)
     }
 }
 
-static gboolean
-waveform_generate_wavedata (gpointer user_data, DB_playItem_t *it, const char *uri, wavedata_t *wavedata)
+static bool
+waveform_gtk_cancel_cb (void *user_data)
 {
     waveform_t *w = user_data;
-    const double width = CONFIG_NUM_SAMPLES;
-
-    DB_fileinfo_t *fileinfo = NULL;
-
-    deadbeef->pl_lock ();
-    const char *dec_meta = deadbeef->pl_find_meta_raw (it, ":DECODER");
-    char decoder_id[100];
-    if (dec_meta) {
-        strncpy (decoder_id, dec_meta, sizeof (decoder_id));
-    }
-    DB_decoder_t *dec = NULL;
-    DB_decoder_t **decoders = deadbeef->plug_get_decoder_list ();
-    for (int i = 0; decoders[i]; i++) {
-        if (!strcmp (decoders[i]->plugin.id, decoder_id)) {
-            dec = decoders[i];
-            break;
-        }
-    }
-    deadbeef->pl_unlock ();
-
-    wavedata->data_len = 0;
-    wavedata->channels = 0;
-
-    if (dec && dec->open) {
-        fileinfo = dec->open (0);
-        if (fileinfo && dec->init (fileinfo, DB_PLAYITEM (it)) != 0) {
-            deadbeef->pl_lock ();
-            fprintf (stderr, "waveform: failed to decode file %s\n", deadbeef->pl_find_meta (it, ":URI"));
-            deadbeef->pl_unlock ();
-            goto out;
-        }
-        float *data;
-        float *buffer;
-
-        if (fileinfo) {
-            const float duration = deadbeef->pl_get_item_duration (it);
-            const int num_updates = MAX (1, floorf (duration)/30);
-            const int update_after_nsamples = width/num_updates;
-            if (duration <= 0) {
-                goto out;
-            }
-            const int bytes_per_sample = fileinfo->fmt.bps / 8;
-            const int samplesize = fileinfo->fmt.channels * bytes_per_sample;
-            const int nsamples_per_channel = floorf (duration * (float)fileinfo->fmt.samplerate);
-            const int samples_per_buf = ceilf ((float) nsamples_per_channel / (float) width);
-            const int max_samples_per_buf = 1 + samples_per_buf;
-
-            w->wave->channels = fileinfo->fmt.channels;
-            w->wave->data_len = w->wave->channels * 3 * CONFIG_NUM_SAMPLES;
-            deadbeef->mutex_lock (w->mutex);
-            memset (w->wave->data, 0, sizeof (short) * w->max_buffer_len);
-            deadbeef->mutex_unlock (w->mutex);
-
-            data = malloc (sizeof (float) * max_samples_per_buf * samplesize);
-            if (!data) {
-                trace ("waveform: out of memory.\n");
-                goto out;
-            }
-            memset (data, 0, sizeof (float) * max_samples_per_buf * samplesize);
-
-            buffer = malloc (sizeof (float) * max_samples_per_buf * samplesize);
-            if (!buffer) {
-                trace ("waveform: out of memory.\n");
-                goto out;
-            }
-            memset (buffer, 0, sizeof (float) * max_samples_per_buf * samplesize);
-
-
-            ddb_waveformat_t out_fmt = {
-                .bps = 32,
-                .channels = fileinfo->fmt.channels,
-                .samplerate = fileinfo->fmt.samplerate,
-                .channelmask = fileinfo->fmt.channelmask,
-                .is_float = 1,
-                .is_bigendian = 0
-            };
-
-            int update_counter = 0;
-            int eof = 0;
-            int counter = 0;
-            const long buffer_len = samples_per_buf * samplesize;
-            while (!eof) {
-                int sz = dec->read (fileinfo, (char *)buffer, buffer_len);
-                if (sz != buffer_len) {
-                    eof = 1;
-                }
-                else if (sz == 0) {
-                    break;
-                }
-
-                deadbeef->pcm_convert (&fileinfo->fmt, (char *)buffer, &out_fmt, (char *)data, sz);
-
-                int sample;
-                float min, max, rms;
-
-                for (int ch = 0; ch < fileinfo->fmt.channels; ch++) {
-                    min = 1.0; max = -1.0; rms = 0.0;
-                    for (sample = 0; sample < sz/samplesize; sample++) {
-                        if (sample * fileinfo->fmt.channels > buffer_len) {
-                            fprintf (stderr, "index error!\n");
-                            break;
-                        }
-                        const float sample_val = data [sample * fileinfo->fmt.channels + ch];
-                        max = MAX (max, sample_val);
-                        min = MIN (min, sample_val);
-                        rms += (sample_val * sample_val);
-                    }
-                    rms /= sample;
-                    rms = sqrt (rms);
-                    wavedata->data[counter] = (short)(max*1000);
-                    wavedata->data[counter+1] = (short)(min*1000);
-                    wavedata->data[counter+2] = (short)(rms*1000);
-                    counter += 3;
-                }
-                if (update_counter == update_after_nsamples) {
-                    DB_playItem_t *playing = deadbeef->streamer_get_playing_track ();
-                    if (playing) {
-                        if (playing == it) {
-                            deadbeef->mutex_lock (w->mutex);
-                            w->wave->channels = fileinfo->fmt.channels;
-                            w->wave->data_len = w->wave->channels * VALUES_PER_SAMPLE * CONFIG_NUM_SAMPLES;
-                            memset (w->wave->data, 0, sizeof (short) * w->max_buffer_len);
-                            memcpy (w->wave->data, wavedata->data, counter * sizeof (short));
-                            deadbeef->mutex_unlock (w->mutex);
-                            g_idle_add (waveform_redraw_cb, w);
-                        }
-                        deadbeef->pl_item_unref (playing);
-                    }
-                    update_counter = 0;
-                }
-                update_counter++;
-            }
-            wavedata->fname = strdup (deadbeef->pl_find_meta_raw (it, ":URI"));
-            wavedata->data_len = counter;
-            wavedata->channels = fileinfo->fmt.channels;
-
-
-            if (data) {
-                free (data);
-                data = NULL;
-            }
-            if (buffer) {
-                free (buffer);
-                buffer = NULL;
-            }
-        }
-    }
-out:
-    if (dec && fileinfo) {
-        dec->free (fileinfo);
-        fileinfo = NULL;
-    }
-
-    return TRUE;
+    deadbeef->mutex_lock (w->mutex);
+    bool destroying = w->destroying != 0;
+    deadbeef->mutex_unlock (w->mutex);
+    return destroying;
 }
 
 static void
-waveform_db_cache (gpointer user_data, DB_playItem_t *it, wavedata_t *wavedata)
+waveform_gtk_progress_cb (void *user_data,
+                          const short *data,
+                          size_t data_len,
+                          int channels,
+                          bool is_initial_clear)
 {
     waveform_t *w = user_data;
-    char *key = waveform_format_uri (it, wavedata->fname);
-    if (!key) {
-        return;
-    }
     deadbeef->mutex_lock (w->mutex);
-    waveform_db_write (key, wavedata->data, wavedata->data_len * sizeof (short), wavedata->channels, 0);
+    if (!w->destroying) {
+        w->wave->channels = channels;
+        w->wave->data_len = (size_t)channels * WAVEFORM_VALUES_PER_SAMPLE * CONFIG_NUM_SAMPLES;
+        if (w->wave->data_len > w->max_buffer_len) {
+            w->wave->data_len = w->max_buffer_len;
+        }
+        memset (w->wave->data, 0, sizeof (short) * w->max_buffer_len);
+        if (!is_initial_clear && data && data_len > 0) {
+            size_t copy_len = MIN (data_len, w->max_buffer_len);
+            memcpy (w->wave->data, data, copy_len * sizeof (short));
+        }
+    }
     deadbeef->mutex_unlock (w->mutex);
-    if (key) {
-        free (key);
-        key = NULL;
+    if (!is_initial_clear) {
+        waveform_schedule_redraw (w);
     }
-}
-
-static int
-waveform_valid_track (DB_playItem_t *it, const char *uri)
-{
-    if (!deadbeef->is_local_file (uri)) {
-        return 0;
-    }
-    if (deadbeef->pl_get_item_duration (it)/60 >= CONFIG_MAX_FILE_LENGTH && CONFIG_MAX_FILE_LENGTH != -1) {
-        return 0;
-    }
-
-    deadbeef->pl_lock ();
-    const char *file_meta = deadbeef->pl_find_meta_raw (it, ":FILETYPE");
-    if (file_meta && strcmp (file_meta,"cdda") == 0) {
-        deadbeef->pl_unlock ();
-        return 0;
-    }
-    deadbeef->pl_unlock ();
-    return 1;
-}
-
-static int
-waveform_delete (DB_playItem_t *it, const char *uri)
-{
-    char *key = waveform_format_uri (it, uri);
-    if (!key) {
-        return 0;
-    }
-    int result = waveform_db_delete (key);
-    if (key) {
-        free (key);
-        key = NULL;
-    }
-    return result;
-}
-
-static int
-waveform_is_cached (DB_playItem_t *it, const char *uri)
-{
-    char *key = waveform_format_uri (it, uri);
-    if (!key) {
-        return 0;
-    }
-    int result = waveform_db_cached (key);
-    if (key) {
-        free (key);
-        key = NULL;
-    }
-    return result;
 }
 
 static void
 waveform_get_from_cache (gpointer user_data, DB_playItem_t *it, const char *uri)
 {
     waveform_t *w = user_data;
-    char *key = waveform_format_uri (it, uri);
-    if (!key) {
-        return;
-    }
     deadbeef->mutex_lock (w->mutex);
-    w->wave->data_len = waveform_db_read (key, w->wave->data, w->max_buffer_len, &w->wave->channels);
+    w->wave->data_len = waveform_db_cache_read (it, uri, w->wave->data, w->max_buffer_len, &w->wave->channels);
     deadbeef->mutex_unlock (w->mutex);
-    if (key) {
-        free (key);
-        key = NULL;
-    }
 }
 
 static void
@@ -859,21 +680,27 @@ waveform_get_wavedata (gpointer user_data)
     waveform_t *w = user_data;
     DB_playItem_t *it = deadbeef->streamer_get_playing_track ();
     if (!it) {
-        return;
+        goto done;
     }
 
-    char *uri = strdup (deadbeef->pl_find_meta_raw (it, ":URI"));
+    deadbeef->pl_lock ();
+    const char *meta_uri = deadbeef->pl_find_meta_raw (it, ":URI");
+    char *uri = meta_uri ? strdup (meta_uri) : NULL;
+    deadbeef->pl_unlock ();
     if (!uri) {
-        return;
+        deadbeef->pl_item_unref (it);
+        goto done;
     }
     if (!waveform_valid_track (it, uri)) {
-        return;
+        free (uri);
+        deadbeef->pl_item_unref (it);
+        goto done;
     }
 
     deadbeef->background_job_increment ();
     if (CONFIG_CACHE_ENABLED && waveform_is_cached (it, uri)) {
         waveform_get_from_cache (w, it, uri);
-        g_idle_add (waveform_redraw_cb, w);
+        waveform_schedule_redraw (w);
     }
     else if (queue_add (uri)) {
         wavedata_t *wavedata = malloc (sizeof (wavedata_t));
@@ -881,20 +708,22 @@ waveform_get_wavedata (gpointer user_data)
         memset (wavedata->data, 0, sizeof (short) * w->max_buffer_len);
         wavedata->fname = NULL;
 
-        waveform_generate_wavedata (w, it, uri, wavedata);
-        if (CONFIG_CACHE_ENABLED) {
-            waveform_db_cache (w, it, wavedata);
+        bool ok = waveform_generate_wavedata (it, wavedata, w->max_buffer_len, waveform_gtk_progress_cb, waveform_gtk_cancel_cb, w);
+        if (ok && CONFIG_CACHE_ENABLED) {
+            waveform_db_cache_write (it, wavedata);
         }
         queue_pop (uri);
 
         DB_playItem_t *playing = deadbeef->streamer_get_playing_track ();
         if (playing && it && it == playing) {
             deadbeef->mutex_lock (w->mutex);
-            memcpy (w->wave->data, wavedata->data, wavedata->data_len * sizeof (short));
-            w->wave->data_len = wavedata->data_len;
-            w->wave->channels = wavedata->channels;
+            if (!w->destroying) {
+                memcpy (w->wave->data, wavedata->data, wavedata->data_len * sizeof (short));
+                w->wave->data_len = wavedata->data_len;
+                w->wave->channels = wavedata->channels;
+            }
             deadbeef->mutex_unlock (w->mutex);
-            g_idle_add (waveform_redraw_cb, w);
+            waveform_schedule_redraw (w);
 
         }
         if (playing) {
@@ -920,6 +749,39 @@ waveform_get_wavedata (gpointer user_data)
 
     deadbeef->pl_item_unref (it);
     deadbeef->background_job_decrement ();
+
+done:
+    deadbeef->mutex_lock (w->mutex);
+    w->active_jobs--;
+    if (w->destroying && w->active_jobs == 0) {
+        deadbeef->cond_signal (w->cond);
+    }
+    deadbeef->mutex_unlock (w->mutex);
+}
+
+static void
+waveform_start_wavedata_thread (waveform_t *w)
+{
+    deadbeef->mutex_lock (w->mutex);
+    if (w->destroying) {
+        deadbeef->mutex_unlock (w->mutex);
+        return;
+    }
+    w->active_jobs++;
+    deadbeef->mutex_unlock (w->mutex);
+
+    intptr_t tid = deadbeef->thread_start_low_priority (waveform_get_wavedata, w);
+    if (tid) {
+        deadbeef->thread_detach (tid);
+    }
+    else {
+        deadbeef->mutex_lock (w->mutex);
+        w->active_jobs--;
+        if (w->destroying && w->active_jobs == 0) {
+            deadbeef->cond_signal (w->cond);
+        }
+        deadbeef->mutex_unlock (w->mutex);
+    }
 }
 
 static gboolean
@@ -938,18 +800,10 @@ waveform_set_refresh_interval (gpointer user_data, int interval)
 }
 
 static void
-ruler_expose_event (GtkWidget *widget, GdkEventExpose *event, gpointer user_data)
+ruler_draw_generic_event (waveform_t *w, cairo_t *cr)
 {
-    waveform_t *w = user_data;
     GtkAllocation a;
     gtk_widget_get_allocation (w->ruler, &a);
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-    cairo_t *cr = gdk_cairo_create (gtk_widget_get_window (w->ruler));
-#pragma GCC diagnostic pop
-    if (!cr) {
-        return;
-    }
 
     waveform_rect_t rect = {
         .x = 0.0,
@@ -967,9 +821,35 @@ ruler_expose_event (GtkWidget *widget, GdkEventExpose *event, gpointer user_data
     }
 
     waveform_render_ruler (cr, &w->colors, duration, &rect);
+}
+
+#if !GTK_CHECK_VERSION(3,0,0)
+static gboolean
+ruler_expose_event (GtkWidget *widget, GdkEventExpose *event, gpointer user_data)
+{
+    waveform_t *w = user_data;
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+    cairo_t *cr = gdk_cairo_create (gtk_widget_get_window (w->ruler));
+#pragma GCC diagnostic pop
+    if (!cr) {
+        return FALSE;
+    }
+
+    ruler_draw_generic_event (w, cr);
 
     cairo_destroy (cr);
+    return TRUE;
 }
+#else
+static gboolean
+ruler_draw_event (GtkWidget *widget, cairo_t *cr, gpointer user_data)
+{
+    waveform_t *w = user_data;
+    ruler_draw_generic_event (w, cr);
+    return TRUE;
+}
+#endif
 
 static void
 waveform_draw_generic_event (waveform_t *w, cairo_t *cr)
@@ -1032,7 +912,7 @@ waveform_configure_event (GtkWidget *widget, GdkEvent *event, gpointer user_data
 }
 
 static gboolean
-waveform_motion_notify_event (GtkWidget *widget, GdkEventButton *event, gpointer user_data)
+waveform_motion_notify_event (GtkWidget *widget, GdkEventMotion *event, gpointer user_data)
 {
     waveform_t *w = user_data;
     GtkAllocation a;
@@ -1120,8 +1000,10 @@ waveform_button_release_event (GtkWidget *widget, GdkEventButton *event, gpointe
         if (trk) {
             GtkAllocation a;
             gtk_widget_get_allocation (w->drawarea, &a);
-            const float time = MAX (0, (event->x - a.x) * deadbeef->pl_get_item_duration (trk) / (a.width) * 1000.f);
-            deadbeef->sendmessage (DB_EV_SEEK, 0, time, 0);
+            if (a.width > 0) {
+                const float time = MAX (0, (event->x - a.x) * deadbeef->pl_get_item_duration (trk) / (a.width) * 1000.f);
+                deadbeef->sendmessage (DB_EV_SEEK, 0, time, 0);
+            }
             deadbeef->pl_item_unref (trk);
         }
         gtk_widget_queue_draw (widget);
@@ -1134,18 +1016,14 @@ static int
 waveform_message (ddb_gtkui_widget_t *widget, uint32_t id, uintptr_t ctx, uint32_t p1, uint32_t p2)
 {
     waveform_t *w = (waveform_t *)widget;
-    intptr_t tid;
 
     switch (id) {
     case DB_EV_SONGSTARTED:
         playback_status = PLAYING;
-        waveform_set_refresh_interval (w, CONFIG_REFRESH_INTERVAL);
-        g_idle_add (waveform_redraw_cb, w);
-        g_idle_add (ruler_redraw_cb, w);
-        tid = deadbeef->thread_start_low_priority (waveform_get_wavedata, w);
-        if (tid) {
-            deadbeef->thread_detach (tid);
-        }
+        waveform_schedule_refresh_interval (w);
+        waveform_schedule_redraw (w);
+        waveform_schedule_ruler_redraw (w);
+        waveform_start_wavedata_thread (w);
         break;
     case DB_EV_STOP:
         playback_status = STOPPED;
@@ -1154,11 +1032,11 @@ waveform_message (ddb_gtkui_widget_t *widget, uint32_t id, uintptr_t ctx, uint32
         w->wave->data_len = 0;
         w->wave->channels = 0;
         deadbeef->mutex_unlock (w->mutex);
-        g_idle_add (waveform_redraw_cb, w);
-        g_idle_add (ruler_redraw_cb, w);
+        waveform_schedule_redraw (w);
+        waveform_schedule_ruler_redraw (w);
         break;
     case DB_EV_CONFIGCHANGED:
-        on_config_changed (w);
+        waveform_schedule_config_changed (w);
         break;
     case DB_EV_PAUSED:
         if (p1) {
@@ -1166,8 +1044,9 @@ waveform_message (ddb_gtkui_widget_t *widget, uint32_t id, uintptr_t ctx, uint32
         }
         else {
             playback_status = PLAYING;
-            waveform_set_refresh_interval (w, CONFIG_REFRESH_INTERVAL);
+            waveform_schedule_refresh_interval (w);
         }
+        break;
     }
     return 0;
 }
@@ -1177,6 +1056,26 @@ waveform_destroy (ddb_gtkui_widget_t *widget)
 {
     waveform_t *w = (waveform_t *)widget;
     deadbeef->mutex_lock (w->mutex);
+    w->destroying = 1;
+    while (w->active_jobs > 0) {
+        deadbeef->cond_wait (w->cond, w->mutex);
+    }
+    if (w->redraw_idle_id) {
+        g_source_remove (w->redraw_idle_id);
+        w->redraw_idle_id = 0;
+    }
+    if (w->ruler_redraw_idle_id) {
+        g_source_remove (w->ruler_redraw_idle_id);
+        w->ruler_redraw_idle_id = 0;
+    }
+    if (w->config_idle_id) {
+        g_source_remove (w->config_idle_id);
+        w->config_idle_id = 0;
+    }
+    if (w->refresh_idle_id) {
+        g_source_remove (w->refresh_idle_id);
+        w->refresh_idle_id = 0;
+    }
     waveform_db_close ();
     if (w->drawtimer) {
         g_source_remove (w->drawtimer);
@@ -1194,19 +1093,23 @@ waveform_destroy (ddb_gtkui_widget_t *widget)
         cairo_surface_destroy (w->surf_shaded);
         w->surf_shaded = NULL;
     }
-    if (w->wave->data) {
-        free (w->wave->data);
-        w->wave->data = NULL;
-    }
-    if (w->wave->fname) {
-        free (w->wave->fname);
-        w->wave->fname = NULL;
-    }
     if (w->wave) {
+        if (w->wave->data) {
+            free (w->wave->data);
+            w->wave->data = NULL;
+        }
+        if (w->wave->fname) {
+            free (w->wave->fname);
+            w->wave->fname = NULL;
+        }
         free (w->wave);
         w->wave = NULL;
     }
     deadbeef->mutex_unlock (w->mutex);
+    if (w->cond) {
+        deadbeef->cond_free (w->cond);
+        w->cond = 0;
+    }
     if (w->mutex) {
         deadbeef->mutex_free (w->mutex);
         w->mutex = 0;
@@ -1226,7 +1129,7 @@ waveform_init (ddb_gtkui_widget_t *w)
     load_config ();
     waveform_colors_update (wf);
 
-    wf->max_buffer_len = MAX_SAMPLES * VALUES_PER_SAMPLE * MAX_CHANNELS * sizeof (short);
+    wf->max_buffer_len = WAVEFORM_MAX_SAMPLES * WAVEFORM_VALUES_PER_SAMPLE * WAVEFORM_MAX_CHANNELS;
     deadbeef->mutex_lock (wf->mutex);
     wf->wave = malloc (sizeof (wavedata_t));
     wf->wave->data = malloc (sizeof (short) * wf->max_buffer_len);
@@ -1246,7 +1149,7 @@ waveform_init (ddb_gtkui_widget_t *w)
     wf->width = a.width;
     wf->pos_last = 0;
 
-    make_cache_dir (cache_path, sizeof (cache_path)/sizeof (char));
+    waveform_make_cache_dir (cache_path, sizeof (cache_path));
 
     deadbeef->mutex_lock (wf->mutex);
     waveform_db_open (cache_path);
@@ -1256,10 +1159,7 @@ waveform_init (ddb_gtkui_widget_t *w)
     DB_playItem_t *it = deadbeef->streamer_get_playing_track ();
     if (it) {
         playback_status = PLAYING;
-        intptr_t tid = deadbeef->thread_start_low_priority (waveform_get_wavedata, w);
-        if (tid) {
-            deadbeef->thread_detach (tid);
-        }
+        waveform_start_wavedata_thread (wf);
         deadbeef->pl_item_unref (it);
     }
     wf->resizetimer = 0;
@@ -1289,6 +1189,7 @@ waveform_create (void)
     gtk_menu_attach_to_widget (GTK_MENU (w->popup), w->base.widget, NULL);
     w->popup_item = gtk_menu_item_new_with_mnemonic ("Configure");
     w->mutex = deadbeef->mutex_create ();
+    w->cond = deadbeef->cond_create ();
     gtk_widget_set_size_request (w->base.widget, 300, 96);
     gtk_widget_set_size_request (w->ruler, -1, 20);
     gtk_widget_set_size_request (w->drawarea, -1, -1);
@@ -1315,7 +1216,7 @@ waveform_create (void)
 #if !GTK_CHECK_VERSION(3,0,0)
     g_signal_connect_after ((gpointer) w->ruler, "expose_event", G_CALLBACK (ruler_expose_event), w);
 #else
-    g_signal_connect_after ((gpointer) w->ruler, "draw", G_CALLBACK (ruler_expose_event), w);
+    g_signal_connect_after ((gpointer) w->ruler, "draw", G_CALLBACK (ruler_draw_event), w);
 #endif
     g_signal_connect_after ((gpointer) w->drawarea, "configure_event", G_CALLBACK (waveform_configure_event), w);
     g_signal_connect_after ((gpointer) w->base.widget, "button_press_event", G_CALLBACK (waveform_button_press_event), w);
@@ -1369,7 +1270,7 @@ waveform_disconnect (void)
 }
 
 static int
-waveform_action_lookup (DB_plugin_action_t *action, int ctx)
+waveform_action_lookup (DB_plugin_action_t *action, ddb_action_context_t ctx)
 {
     DB_playItem_t *it = NULL;
     deadbeef->pl_lock ();
@@ -1430,18 +1331,6 @@ waveform_get_actions (DB_playItem_t *it)
 }
 
 
-static const char settings_dlg[] =
-    "property \"Refresh interval (ms): \"           spinbtn[10,1000,1] "        CONFSTR_WF_REFRESH_INTERVAL    " 33 ;\n"
-    "property \"Border width: \"                    spinbtn[0,1,1] "            CONFSTR_WF_BORDER_WIDTH         " 1 ;\n"
-    "property \"Cursor width: \"                    spinbtn[0,3,1] "            CONFSTR_WF_CURSOR_WIDTH         " 3 ;\n"
-    "property \"Font size: \"                       spinbtn[8,20,1] "           CONFSTR_WF_FONT_SIZE           " 18 ;\n"
-    "property \"Ignore files longer than x minutes "
-                "(-1 scans every file): \"          spinbtn[-1,9999,1] "        CONFSTR_WF_MAX_FILE_LENGTH    " 180 ;\n"
-    "property \"Use cache \"                        checkbox "                  CONFSTR_WF_CACHE_ENABLED        " 1 ;\n"
-    "property \"Scroll wheel to seek \"             checkbox "                  CONFSTR_WF_SCROLL_ENABLED       " 1 ;\n"
-    "property \"Number of samples (per channel): \" spinbtn[2048,4092,2048] "   CONFSTR_WF_NUM_SAMPLES       " 2048 ;\n"
-;
-
 static DB_misc_t plugin = {
     //DB_PLUGIN_SET_API_VERSION
     .plugin.type            = DB_PLUGIN_MISC,
@@ -1480,7 +1369,7 @@ static DB_misc_t plugin = {
     .plugin.stop            = waveform_stop,
     .plugin.connect         = waveform_connect,
     .plugin.disconnect      = waveform_disconnect,
-    .plugin.configdialog    = settings_dlg,
+    .plugin.configdialog    = waveform_settings_dlg,
     .plugin.get_actions     = waveform_get_actions,
 };
 
@@ -1491,11 +1380,23 @@ ddb_misc_waveform_GTK2_load (DB_functions_t *ddb)
     deadbeef = ddb;
     return &plugin.plugin;
 }
+
+DB_plugin_t *
+ddb_waveform_seekbar_gtk2_load (DB_functions_t *ddb)
+{
+    return ddb_misc_waveform_GTK2_load (ddb);
+}
 #else
 DB_plugin_t *
 ddb_misc_waveform_GTK3_load (DB_functions_t *ddb)
 {
     deadbeef = ddb;
     return &plugin.plugin;
+}
+
+DB_plugin_t *
+ddb_waveform_seekbar_gtk3_load (DB_functions_t *ddb)
+{
+    return ddb_misc_waveform_GTK3_load (ddb);
 }
 #endif

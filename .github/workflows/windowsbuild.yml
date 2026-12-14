@@ -1,0 +1,64 @@
+name: Windows Build
+
+on: [ push, pull_request, workflow_dispatch ]
+
+jobs:
+  build_windows:
+    name: Windows Build (x86_64)
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+
+    - name: Install build tools
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends \
+          git curl ca-certificates bzip2 wget xz-utils zstd python3 make pkgconf
+
+    - name: Download DeaDBeeF headers
+      run: |
+        mkdir -p ../deadbeef/include
+        curl -fSL https://sourceforge.net/projects/deadbeef/files/staticdeps/ddb-headers-latest.tar.bz2/download | tar -xj -C ../deadbeef/include
+
+    - name: Setup llvm-mingw and MSYS2 sysroot
+      run: |
+        LLVM_MINGW_VERSION="20261202"
+        export WINDOWS_CROSS_DIR="$PWD/windows-cross"
+        mkdir -p "$WINDOWS_CROSS_DIR"
+
+        LLVM_MINGW_NAME="llvm-mingw-${LLVM_MINGW_VERSION}-ucrt-ubuntu-22.04-x86_64"
+        wget -q "https://github.com/mstorsjo/llvm-mingw/releases/download/${LLVM_MINGW_VERSION}/${LLVM_MINGW_NAME}.tar.xz" -O "$WINDOWS_CROSS_DIR/llvm-mingw.tar.xz"
+        mkdir -p "$WINDOWS_CROSS_DIR/llvm-mingw"
+        tar xf "$WINDOWS_CROSS_DIR/llvm-mingw.tar.xz" -C "$WINDOWS_CROSS_DIR/llvm-mingw" --strip-components=1
+
+        python3 ci_scripts/msys2_sysroot.py "$WINDOWS_CROSS_DIR/pkgcache" "$WINDOWS_CROSS_DIR/sysroot" \
+          gtk2 gtk3 sqlite3
+
+    - name: Build GTK2 and GTK3 plugins for Windows
+      run: |
+        export WINDOWS_CROSS_DIR="$PWD/windows-cross"
+        source ci_scripts/windows_cross_env.sh
+
+        make CC="$CC" \
+          OUT_GTK2=ddb_misc_waveform_GTK2.dll \
+          OUT_GTK3=ddb_misc_waveform_GTK3.dll \
+          CFLAGS="$CFLAGS -I../deadbeef/include" \
+          LDFLAGS="$LDFLAGS" \
+          GTK2_CFLAGS="$(pkg-config --cflags gtk+-2.0)" \
+          GTK2_LIBS="$(pkg-config --libs gtk+-2.0)" \
+          GTK3_CFLAGS="$(pkg-config --cflags gtk+-3.0)" \
+          GTK3_LIBS="$(pkg-config --libs gtk+-3.0)" \
+          SQLITE_LIBS="$(pkg-config --libs sqlite3) -lpthread -lm"
+
+        file gtk2/*.dll gtk3/*.dll
+
+    - name: Upload artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: windows-x86_64
+        path: |
+          gtk2/*.dll
+          gtk3/*.dll

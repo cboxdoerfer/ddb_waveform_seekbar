@@ -1,0 +1,91 @@
+name: Linux Build x86_64 (AArch64 host)
+
+on: [ push, pull_request, workflow_dispatch ]
+
+jobs:
+  build_linux_x86_64:
+    name: Linux Build x86_64 (AArch64 host)
+    runs-on: ubuntu-24.04-arm
+    container: ubuntu:20.04
+    steps:
+    - name: Install dependencies
+      env:
+        DEBIAN_FRONTEND: noninteractive
+      run: |
+        dpkg --add-architecture amd64
+        sed -i 's/^deb /deb [arch=arm64] /' /etc/apt/sources.list
+        cat >> /etc/apt/sources.list <<'EOF'
+        deb [arch=amd64] http://archive.ubuntu.com/ubuntu/ focal main universe
+        deb [arch=amd64] http://archive.ubuntu.com/ubuntu/ focal-updates main universe
+        EOF
+        apt-get -qq update
+        apt-get install -y -qq \
+          clang make pkg-config git curl ca-certificates bzip2 libc6-dev \
+          gcc-x86-64-linux-gnu g++-x86-64-linux-gnu binutils-x86-64-linux-gnu binutils-multiarch \
+          libsqlite3-dev:amd64
+
+        mkdir -p /usr/include/x86_64-linux-gnu/c++
+        for p in /usr/x86_64-linux-gnu/include/*; do
+          base=$(basename "$p")
+          [ "$base" = c++ ] && continue
+          ln -sf "$p" "/usr/include/x86_64-linux-gnu/$base"
+        done
+        ln -sf /usr/x86_64-linux-gnu/include/c++/9/x86_64-linux-gnu /usr/include/x86_64-linux-gnu/c++/9
+
+        printf '#!/bin/sh\nexec clang --target=x86_64-linux-gnu "$@"\n' > /usr/local/bin/x86_64-linux-gnu-clang
+        printf '#!/bin/sh\nexec clang++ --target=x86_64-linux-gnu "$@"\n' > /usr/local/bin/x86_64-linux-gnu-clang++
+        chmod +x /usr/local/bin/x86_64-linux-gnu-clang /usr/local/bin/x86_64-linux-gnu-clang++
+
+    - name: Checkout
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+
+    - name: Download DeaDBeeF headers
+      run: |
+        mkdir -p ../deadbeef/include
+        curl -fSL https://sourceforge.net/projects/deadbeef/files/staticdeps/ddb-headers-latest.tar.bz2/download | tar -xj -C ../deadbeef/include
+
+    - name: Fetch static-deps
+      uses: dawidd6/action-download-artifact@v6
+      with:
+        github_token: ${{ secrets.GITHUB_TOKEN }}
+        repo: DeaDBeeF-Player/deadbeef-staticdeps
+        workflow: linuxbuild.yml
+        name: ddb-static-deps-latest.tar.bz2
+        branch: master
+
+    - name: Unpack static-deps
+      run: |
+        mkdir -p static-deps
+        tar jxf ddb-static-deps-latest.tar.bz2 -C static-deps
+
+    - name: Build GTK2 and GTK3 plugins for x86_64
+      run: |
+        STATIC_DEPS="$PWD/static-deps/lib-x86-64"
+        GTK_ROOT_310="$STATIC_DEPS/gtk-3.10.8"
+        GTK_ROOT_216="$STATIC_DEPS/gtk-2.16.0"
+
+        GTK2_CFLAGS="-I${GTK_ROOT_216}/include/gtk-2.0 -I${GTK_ROOT_216}/lib/gtk-2.0/include -I${GTK_ROOT_216}/include/atk-1.0 -I${GTK_ROOT_216}/include/cairo -I${GTK_ROOT_216}/include/pango-1.0 -I${GTK_ROOT_216}/include -I${GTK_ROOT_216}/include/glib-2.0 -I${GTK_ROOT_216}/lib/glib-2.0/include"
+        GTK2_LIBS="-L${GTK_ROOT_216}/lib -lgtk-x11-2.0 -lpango-1.0 -lcairo -lgdk-x11-2.0 -lgdk_pixbuf-2.0 -lgobject-2.0 -lgthread-2.0 -lglib-2.0"
+
+        GTK3_CFLAGS="-I${GTK_ROOT_310}/include/at-spi-2.0 -I${GTK_ROOT_310}/include/at-spi2-atk/2.0 -I${GTK_ROOT_310}/include/atk-1.0 -I${GTK_ROOT_310}/include/cairo -I${GTK_ROOT_310}/include/dbus-1.0 -I${GTK_ROOT_310}/include/freetype2 -I${GTK_ROOT_310}/include/gdk-pixbuf-2.0 -I${GTK_ROOT_310}/include/gio-unix-2.0/ -I${GTK_ROOT_310}/include/glib-2.0 -I${GTK_ROOT_310}/include/gtk-3.0 -I${GTK_ROOT_310}/include/harfbuzz -I${GTK_ROOT_310}/include/libpng12 -I${GTK_ROOT_310}/include/pango-1.0 -I${GTK_ROOT_310}/include/pixman-1 -I${GTK_ROOT_310}/lib/dbus-1.0/include -I${GTK_ROOT_310}/lib/glib-2.0/include"
+        GTK3_LIBS="-L${GTK_ROOT_310}/lib -L${GTK_ROOT_310}/lib/x86_64-linux-gnu -lgtk-3 -lgdk-3 -lpangocairo-1.0 -lpango-1.0 -latk-1.0 -lcairo-gobject -lcairo -lgdk_pixbuf-2.0 -lgio-2.0 -lgobject-2.0 -lgthread-2.0 -lglib-2.0"
+
+        make CC=x86_64-linux-gnu-clang \
+          CFLAGS="-m64 -I../deadbeef/include" \
+          LDFLAGS="-m64 -L/usr/lib/x86_64-linux-gnu" \
+          GTK2_CFLAGS="$GTK2_CFLAGS" \
+          GTK2_LIBS="$GTK2_LIBS" \
+          GTK3_CFLAGS="$GTK3_CFLAGS" \
+          GTK3_LIBS="$GTK3_LIBS"
+
+        file gtk2/*.so gtk3/*.so
+
+    - name: Upload artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: linux-x86_64
+        path: |
+          gtk2/*.so
+          gtk3/*.so

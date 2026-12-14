@@ -1,13 +1,7 @@
 /*
     Waveform seekbar plugin for the DeaDBeeF audio player
 
-    Copyright (C) 2014 Christian Boxdörfer <christian.boxdoerfer@posteo.de>
-
-    Based on sndfile-tools waveform by Erik de Castro Lopo.
-        waveform.c - v1.04
-        Copyright (C) 2007-2012 Erik de Castro Lopo <erikd@mega-nerd.com>
-        Copyright (C) 2012 Robin Gareus <robin@gareus.org>
-        Copyright (C) 2013 driedfruit <driedfruit@mindloop.net>
+    Copyright (C) 2017 Christian Boxdörfer <christian.boxdoerfer@posteo.de>
 
     This program is free software; you can redistribute it and/or
     modify it under the terms of the GNU General Public License
@@ -24,12 +18,20 @@
     Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 
-#include <sys/types.h>
-#include <sys/stat.h>
-#include <stdlib.h>
-#include <string.h>
-#include <assert.h>
-#include <math.h>
-#include <fcntl.h>
-#include <gtk/gtk.h>
+#pragma once
 
+#include <stdbool.h>
+#include "waveform.h"
+#include "waveform_render_data.h"
+
+void
+waveform_draw_wave_default (waveform_sample_t *samples,
+                            waveform_colors_t *colors,
+                            cairo_t *cr_ctx,
+                            waveform_rect_t *rect);
+
+void
+waveform_draw_wave_bars (waveform_sample_t *samples,
+                         waveform_colors_t *colors,
+                         cairo_t *cr_ctx,
+                         waveform_rect_t *rect);

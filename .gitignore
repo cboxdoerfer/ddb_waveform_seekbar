@@ -4,6 +4,7 @@
 *.user
 *.vim
 *.py
+!ci_scripts/*.py
 *.pyc
 *.includes
 *.o
@@ -23,3 +24,8 @@ tags
 *.so
 valgrind.out
 *.diff
+docs/plans/
+testbuild/
+.DS_Store
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/

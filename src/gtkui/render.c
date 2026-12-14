@@ -46,143 +46,6 @@ typedef struct
     double x2, y2;
 } waveform_line_t;
 
-void
-waveform_data_render_free (waveform_data_render_t *w_render_ctx)
-{
-    if (!w_render_ctx) {
-        return;
-    }
-
-    if (w_render_ctx->samples) {
-        for (int ch = 0; ch < w_render_ctx->num_channels; ch++) {
-            waveform_sample_t *samples = w_render_ctx->samples[ch];
-            if (samples) {
-                free (samples);
-                w_render_ctx->samples[ch] = NULL;
-            }
-        }
-        free (w_render_ctx->samples);
-        w_render_ctx->samples = NULL;
-    }
-    free (w_render_ctx);
-    w_render_ctx = NULL;
-
-    return;
-}
-
-waveform_data_render_t *
-waveform_data_render_new (int channels, int width)
-{
-    if (channels <= 0) {
-        return NULL;
-    }
-
-    waveform_data_render_t *w_render_ctx = calloc (1, sizeof (waveform_data_render_t));
-    assert (w_render_ctx != NULL);
-
-    w_render_ctx->samples = calloc (channels, sizeof (waveform_sample_t *));
-    assert (w_render_ctx->samples != NULL);
-
-    for (int ch = 0; ch < channels; ch++) {
-        w_render_ctx->samples[ch] = calloc (width, sizeof (waveform_sample_t));
-        assert (w_render_ctx->samples[ch] != NULL);
-    }
-
-    w_render_ctx->num_channels = channels;
-    w_render_ctx->num_samples = width;
-
-    return w_render_ctx;
-}
-
-static int
-waveform_data_render_build_sample (wavedata_t *wave_data,
-                                   waveform_sample_t *sample,
-                                   int sample_size,
-                                   int channel,
-                                   double start,
-                                   double end)
-{
-    const int ch_offset = channel * VALUES_PER_SAMPLE;
-
-    float min = 1.0;
-    float max = -1.0;
-    float rms = 0.0;
-
-    const int s_end = floorf (sample_size * end);
-
-    int counter = 0;
-    for (int i = floor(start); i < ceil(end); i++) {
-        for (int pos = i * sample_size; pos < s_end; pos += sample_size, counter++) {
-            int index = pos + ch_offset;
-            float s_max = (float)wave_data->data[index]/1000;
-            float s_min = (float)wave_data->data[index+1]/1000;
-            float s_rms = (float)wave_data->data[index+2]/1000;
-            max = MAX (max, s_max);
-            min = MIN (min, s_min);
-            rms += s_rms * s_rms;
-        }
-    }
-
-    sample->max = max;
-    sample->min = min;
-    sample->rms = rms;
-
-    return counter;
-}
-
-waveform_data_render_t *
-waveform_render_data_build (wavedata_t *wave_data, int width, bool downmix_mono)
-{
-    const int channels_data = wave_data->channels;
-    if (channels_data <= 0) {
-        return NULL;
-    }
-
-    const int channels_render = CONFIG_MIX_TO_MONO ? 1 : channels_data;
-    const int sample_size = VALUES_PER_SAMPLE * channels_data;
-    const double num_samples_per_x = wave_data->data_len / (double)(width * sample_size);
-
-    waveform_data_render_t *w_render_ctx = waveform_data_render_new (channels_render, width);
-
-    for (int ch = 0; ch < w_render_ctx->num_channels; ch++) {
-        waveform_sample_t *samples = w_render_ctx->samples[ch];
-
-        double d_start = 0.;
-
-        for (int x = 0; x < width; x++) {
-            const double d_end = MAX ((x + 1) * num_samples_per_x, 1.);
-            waveform_sample_t *sample = &samples[x];
-
-            int counter = 0;
-            if (CONFIG_MIX_TO_MONO) {
-                for (int ch_data = 0; ch_data < channels_data; ch_data++) {
-                    counter += waveform_data_render_build_sample (wave_data,
-                                                                 sample,
-                                                                 sample_size,
-                                                                 ch_data,
-                                                                 d_start,
-                                                                 d_end);
-                }
-            }
-            else {
-                counter += waveform_data_render_build_sample (wave_data,
-                                                             sample,
-                                                             sample_size,
-                                                             ch,
-                                                             d_start,
-                                                             d_end);
-            }
-
-            sample->rms /= counter;
-            sample->rms = sqrt (sample->rms);
-
-            d_start = d_end;
-        }
-    }
-
-    return w_render_ctx;
-}
-
 enum SAMPLE_TYPE {
     SAMPLE_MAX,
     SAMPLE_MIN,
@@ -196,50 +59,6 @@ typedef void (*waveform_render_sample_func)(cairo_t *cr_ctx,
                                             waveform_point_t *point,
                                             double y_scale_1,
                                             double y_scale_2);
-
-/* copied from ardour3 */
-static inline float
-_log_meter (float power, double lower_db, double upper_db, double non_linearity)
-{
-    return (power < lower_db ? 0.0 : pow ((power - lower_db) / (upper_db - lower_db), non_linearity));
-}
-
-static inline float
-alt_log_meter (float power)
-{
-    return _log_meter (power, -192.0, 0.0, 8.0);
-}
-
-static inline float
-coefficient_to_dB (float coeff)
-{
-    return 20.0f * log10 (coeff);
-}
-/* end of ardour copy */
-
-static inline float
-sample_log_scale (float sample)
-{
-    float sample_log = 0.0;
-    if (sample > 0.0) {
-        sample_log = alt_log_meter (coefficient_to_dB (sample));
-    }
-    else {
-        sample_log = -alt_log_meter (coefficient_to_dB (-sample));
-    }
-
-    return sample_log;
-}
-
-static float
-sample_value_scale (float value, float scale, bool log_scale)
-{
-    if (log_scale) {
-        value = sample_log_scale (value);
-    }
-
-    return value * scale;
-}
 
 static void
 waveform_render_samples_loop_reverse (cairo_t *cr_ctx,
@@ -257,9 +76,9 @@ waveform_render_samples_loop_reverse (cairo_t *cr_ctx,
 
     const int width_i = floor (width) - 1;
 
-    for (int x = width_i; x >= x_start; x--) {
+    for (int x = width_i; x >= 0; x--) {
         waveform_sample_t *sample = &samples[x];
-        waveform_point_t point = {x, y_start};
+        waveform_point_t point = {x_start + x, y_start};
 
         (*render_sample)(cr_ctx, sample, &point, y_scale_1, y_scale_2);
     }
@@ -295,12 +114,18 @@ waveform_render_bars_sample_generic (cairo_t *cr_ctx,
                                      double s2,
                                      waveform_point_t *point,
                                      double y_scale_1,
-                                     double y_scale_2)
+                                     double y_scale_2,
+                                     bool enforce_min_height)
 {
     const double x = point->x;
     const double y = point->y;
-    const double y_1 = y - sample_value_scale (s1, y_scale_1, CONFIG_LOG_ENABLED);
-    const double y_2 = y - sample_value_scale (s2, y_scale_2, CONFIG_LOG_ENABLED);
+    double y_1 = y - sample_value_scale (s1, y_scale_1, CONFIG_LOG_ENABLED);
+    double y_2 = y - sample_value_scale (s2, y_scale_2, CONFIG_LOG_ENABLED);
+    if (enforce_min_height && fabs (y_2 - y_1) < 1.0) {
+        double mid = 0.5 * (y_1 + y_2);
+        y_1 = mid - 0.5;
+        y_2 = mid + 0.5;
+    }
 
     cairo_move_to (cr_ctx, x, y_1);
     cairo_line_to (cr_ctx, x, y_2);
@@ -318,7 +143,8 @@ waveform_render_bars_sample_minmax (cairo_t *cr_ctx,
                                          sample->min,
                                          point,
                                          y_scale_1,
-                                         y_scale_2);
+                                         y_scale_2,
+                                         true);
 }
 
 static void
@@ -333,7 +159,8 @@ waveform_render_bars_sample_rms (cairo_t *cr_ctx,
                                          -sample->rms,
                                          point,
                                          y_scale_1,
-                                         y_scale_2);
+                                         y_scale_2,
+                                         false);
 
 }
 
@@ -466,10 +293,12 @@ waveform_render_default_sample_max (cairo_t *cr_ctx,
                                     double y_scale_1,
                                     double y_scale_2)
 {
-    waveform_render_default_sample_generic (cr_ctx,
-                                            sample->max,
-                                            point,
-                                            y_scale_1);
+    double y_1 = point->y - sample_value_scale (sample->max, y_scale_1, CONFIG_LOG_ENABLED);
+    double y_2 = point->y - sample_value_scale (sample->min, y_scale_2, CONFIG_LOG_ENABLED);
+    if (CONFIG_FILL_WAVEFORM && fabs (y_2 - y_1) < 1.0) {
+        y_1 = 0.5 * (y_1 + y_2) - 0.5;
+    }
+    cairo_line_to (cr_ctx, point->x, y_1);
 }
 
 static void
@@ -479,10 +308,12 @@ waveform_render_default_sample_min (cairo_t *cr_ctx,
                                     double y_scale_1,
                                     double y_scale_2)
 {
-    waveform_render_default_sample_generic (cr_ctx,
-                                            sample->min,
-                                            point,
-                                            y_scale_1);
+    double y_1 = point->y - sample_value_scale (sample->max, y_scale_1, CONFIG_LOG_ENABLED);
+    double y_2 = point->y - sample_value_scale (sample->min, y_scale_2, CONFIG_LOG_ENABLED);
+    if (CONFIG_FILL_WAVEFORM && fabs (y_2 - y_1) < 1.0) {
+        y_2 = 0.5 * (y_1 + y_2) + 0.5;
+    }
+    cairo_line_to (cr_ctx, point->x, y_2);
 }
 
 static void
@@ -508,7 +339,7 @@ waveform_render_default_sample_rms2 (cairo_t *cr_ctx,
     waveform_render_default_sample_generic (cr_ctx,
                                             -sample->rms,
                                             point,
-                                            y_scale_1);
+                                            y_scale_2);
 }
 
 enum SAMPLE_GROUPS {
@@ -545,12 +376,12 @@ waveform_render_wave_default_values (cairo_t *cr_ctx,
             return;
     }
 
-    double y_scale = 0.5 * height;
-    double y_center = y_scale + y;
+    double y_scale_1 = 0.5 * height;
     if (CONFIG_SOUNDCLOUD_STYLE) {
-        y_scale = 0.7 * height;
-        y_center = y_scale + y;
+        y_scale_1 = 0.7 * height;
     }
+    double y_scale_2 = height - y_scale_1;
+    double y_center = y_scale_1 + y;
 
     cairo_pattern_t *lin_pat = NULL;
     if (CONFIG_SOUNDCLOUD_STYLE) {
@@ -567,19 +398,17 @@ waveform_render_wave_default_values (cairo_t *cr_ctx,
     waveform_render_samples_loop (cr_ctx,
                                   samples,
                                   &render_func_1,
-                                  y_scale,
-                                  y_scale,
+                                  y_scale_1,
+                                  y_scale_2,
                                   x,
                                   y_center,
                                   width);
 
-    y_scale = height - y_scale;
-
     waveform_render_samples_loop_reverse (cr_ctx,
                                           samples,
                                           &render_func_2,
-                                          y_scale,
-                                          y_scale,
+                                          y_scale_1,
+                                          y_scale_2,
                                           x,
                                           y_center,
                                           width);
@@ -587,7 +416,7 @@ waveform_render_wave_default_values (cairo_t *cr_ctx,
         cairo_stroke (cr_ctx);
     }
     else {
-        cairo_line_to (cr_ctx, x, y);
+        cairo_line_to (cr_ctx, x, y_center);
         cairo_close_path (cr_ctx);
         cairo_fill (cr_ctx);
     }

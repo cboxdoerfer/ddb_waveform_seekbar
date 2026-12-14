@@ -1,0 +1,44 @@
+name: macOS Build
+
+on: [ push, pull_request, workflow_dispatch ]
+
+jobs:
+  build_macos:
+    name: macOS Build
+    runs-on: macos-latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+
+    - name: Download DeaDBeeF headers
+      run: |
+        mkdir -p ../deadbeef/include
+        curl -fSL https://sourceforge.net/projects/deadbeef/files/staticdeps/ddb-headers-latest.tar.bz2/download | tar -xj -C ../deadbeef/include
+
+    - name: Run Tests
+      run: |
+        xcodebuild test \
+          -project ddb_waveform_seekbar.xcodeproj \
+          -scheme Tests \
+          -configuration Debug \
+          -derivedDataPath build \
+          HEADER_SEARCH_PATHS='$(SRCROOT)/../deadbeef/include $(inherited)'
+
+    - name: Build CocoaUI plugin
+      run: |
+        xcodebuild build \
+          -project ddb_waveform_seekbar.xcodeproj \
+          -scheme ddb_waveform_seekbar_cocoa \
+          -configuration Release \
+          -derivedDataPath build \
+          HEADER_SEARCH_PATHS='$(SRCROOT)/../deadbeef/include $(inherited)'
+
+        file build/Build/Products/Release/ddb_waveform_seekbar_cocoa.dylib
+
+    - name: Upload artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: macos-universal
+        path: build/Build/Products/Release/ddb_waveform_seekbar_cocoa.dylib
